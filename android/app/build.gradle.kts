@@ -48,7 +48,7 @@ kotlin {
     }
 }
 
-val appName = "CoMaps"
+val appName = "رها مسیر"
 val appId = "app.comaps"
 // These are properly set in the 'secure.properties.*' files but must be declared here for build sync to succeed.
 project.ext["secretTestStoreFile"] = "comaps-test.keystore"
@@ -193,7 +193,7 @@ android {
         getByName("debug") {
             storeFile = project.projectDir.resolve(File(comapsDebugKeystorePath))
             storePassword = "12345678"
-            keyAlias = "$appName Debug"
+            keyAlias = "CoMaps Debug"
             keyPassword = "12345678"
         }
         create("test") {
