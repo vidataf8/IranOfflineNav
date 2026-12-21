@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+ android:gravity="center" android:padding="12dp" android:background="#075B4C" android:layoutDirection="rtl">
+ <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+ <LinearLayout android:layout_width="100dp" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+ <ImageView android:layout_width="76dp" android:layout_height="76dp" android:src="@drawable/raha_photo_arad" android:contentDescription="@string/raha_arad" android:scaleType="fitCenter"/>
+ <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/raha_arad" android:textColor="#FFFFFF"/>
+ </LinearLayout> <LinearLayout android:layout_width="100dp" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+ <ImageView android:layout_width="76dp" android:layout_height="76dp" android:src="@drawable/raha_photo_raha" android:contentDescription="@string/raha_raha" android:scaleType="fitCenter"/>
+ <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/raha_raha" android:textColor="#FFFFFF"/>
+ </LinearLayout></LinearLayout>
+ <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/raha_brand" android:textSize="22sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+ <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/raha_slogan" android:textColor="#FFFFFF"/>
+</LinearLayout>

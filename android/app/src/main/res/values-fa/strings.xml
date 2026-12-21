@@ -7,7 +7,7 @@
     <string name="cancel">وازدن</string>
     <!-- Button which deletes downloaded country -->
     <string name="delete">سِتُردن</string>
-    <string name="download_maps">بارگیری نقشه‌ها</string>
+    <string name="download_maps">دانلود نقشه‌ها</string>
     <!-- Settings/Downloader - info for country when download fails -->
     <string name="download_has_failed">بارگیری ناکام بود، برای تلاش دوباره بِپَرماسید</string>
     <!-- Settings/Downloader - info for country which started downloading -->
@@ -47,7 +47,7 @@
     <string name="location_settings">پیکربندی‌های گیاگ</string>
     <string name="close">بستن</string>
     <string name="unsupported_phone">برنامه به OpenGL نیازمند است.شوربختانه، از دستگاه شما پشتیبانی نمی‌شود.</string>
-    <string name="download">بارگیری</string>
+    <string name="download">دانلود نقشه</string>
     <!-- Used in DownloadResources startup screen -->
     <string name="not_enough_free_space_on_sdcard">لطفا پیش از بکارگیری برنامه، نخست کمی جا در کارت SD/ویر USB آزاد کنید</string>
     <string name="download_resources">پیش از بکارگیری برنامه, لطفا نقشه پیش‌نمایش جهانی را بر روی دستگاه خویش بارگیری کنید.\nاندازه %s از ویر شما را می‌گیرد.</string>
@@ -785,4 +785,8 @@
     <string name="downloader_check_updates_error">ایرنگ هنگام کاوش برای بروزرسانی‌ها</string>
     <string name="avoid_steps">پرهیز از پله‌ها</string>
     <string name="avoid_paved">پرهیز از جاده‌های روساخته</string>
+    <string name="destination">مقصد</string>
+    <string name="navigation_start_tts_message">"شروع مسیریابی، زبان راهنما: "</string>
+    <string name="offline_explanation_title">نقشه‌های آفلاین</string>
+    <string name="offline_explanation_text">برای مشاهده نقشه و مسیریابی، نقشه منطقه موردنظر را دانلود کنید.</string>
 </resources>

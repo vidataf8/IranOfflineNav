@@ -2599,6 +2599,11 @@ public class MwmActivity extends BaseMwmFragmentActivity
       if (!BUTTON_HELP_CODE.equals(activeLeftButton))
         items.add(new MenuBottomSheetItem(R.string.about_help, R.drawable.ic_logo_monochrome, this::showHelp));
 
+      items.add(new MenuBottomSheetItem(R.string.raha_guide, R.drawable.ic_logo_monochrome,
+                                        () -> showRahaInfo(R.string.raha_guide, R.string.raha_guide_text)));
+      items.add(new MenuBottomSheetItem(R.string.raha_features, R.drawable.ic_logo_monochrome,
+                                        () -> showRahaInfo(R.string.raha_features, R.string.raha_features_text)));
+      items.add(new MenuBottomSheetItem(R.string.raha_contact, R.drawable.ic_share, this::showRahaContact));
       return items;
     }
     return null;
@@ -2608,9 +2613,38 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Nullable
   public Fragment getMenuBottomSheetFragment(String id)
   {
+    if (id.equals(MAIN_MENU_ID))
+      return new RahaMenuHeader();
     if (id.equals(LAYERS_MENU_ID))
       return new ToggleMapLayerFragment();
     return null;
+  }
+
+  private void showRahaInfo(int title, int message)
+  {
+    new MaterialAlertDialogBuilder(this).setTitle(title).setMessage(message)
+        .setPositiveButton(android.R.string.ok, null).show();
+  }
+
+  private void showRahaContact()
+  {
+    new MaterialAlertDialogBuilder(this).setTitle(R.string.raha_contact)
+        .setMessage("09107500643\nsj807002@gmail.com")
+        .setPositiveButton(R.string.raha_call, (dialog, which) -> openRahaContact(Intent.ACTION_DIAL, "tel:09107500643"))
+        .setNeutralButton(R.string.raha_email, (dialog, which) -> openRahaContact(Intent.ACTION_SENDTO, "mailto:sj807002@gmail.com"))
+        .setNegativeButton(android.R.string.cancel, null).show();
+  }
+
+  private void openRahaContact(String action, String uri)
+  {
+    try
+    {
+      startActivity(new Intent(action, Uri.parse(uri)));
+    }
+    catch (android.content.ActivityNotFoundException e)
+    {
+      Toast.makeText(this, R.string.raha_no_handler, Toast.LENGTH_SHORT).show();
+    }
   }
 
   @Override

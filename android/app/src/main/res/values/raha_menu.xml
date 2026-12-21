@@ -1,0 +1,14 @@
+<resources>
+<string name="raha_guide">راهنمای استفاده</string>
+<string name="raha_guide_text">۱. از منو، نقشه منطقه را دانلود کنید.\n۲. مکان‌یاب گوشی را روشن کنید.\n۳. مقصد را جست‌وجو کنید و مسیر را شروع کنید.\n۴. برای راهنمای صوتی، زبان فارسی را در تنظیمات مسیریابی انتخاب کنید.</string>
+<string name="raha_features">امکانات برنامه</string>
+<string name="raha_features_text">نقشه و جست‌وجوی آفلاین در مناطق دانلودشده، مسیریابی، راهنمای صوتی، مکان‌های محبوب و ثبت مسیر. داده‌های نقشه از OpenStreetMap و موتور مسیریابی بر پایه CoMaps است.</string>
+<string name="raha_contact">تماس با ما</string>
+<string name="raha_call">تماس</string>
+<string name="raha_email">ایمیل</string>
+<string name="raha_no_handler">برنامه مناسب برای این کار پیدا نشد.</string>
+<string name="raha_brand">رها مسیر</string>
+<string name="raha_slogan">همراه هوشمند جاده‌های ایران</string>
+<string name="raha_arad">آراد</string>
+<string name="raha_raha">رها</string>
+</resources>
