@@ -299,6 +299,14 @@ public class MwmActivity extends BaseMwmFragmentActivity
     }
 
     processIntent();
+    if (!rahaHomeShown && !RoutingController.get().isNavigating() && !RoutingController.get().isPlanning()
+        && getIntent() != null && getIntent().getData() == null
+        && (getIntent().getAction() == null || Intent.ACTION_MAIN.equals(getIntent().getAction())))
+    {
+      rahaHomeShown = true;
+      if (!getSharedPreferences("raha_local", MODE_PRIVATE).getBoolean("direct_map", false))
+        showRahaHome();
+    }
   }
 
   /**
@@ -938,7 +946,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     case menu ->
     {
       closeFloatingPanels();
-      showBottomSheet(MAIN_MENU_ID);
+      showRahaHome();
     }
     case help -> showHelp();
     case trackRecordingStatus -> showTrackSaveDialog();
@@ -2619,6 +2627,24 @@ public class MwmActivity extends BaseMwmFragmentActivity
       return new ToggleMapLayerFragment();
     return null;
   }
+
+  private boolean rahaHomeShown;
+  private void showRahaHome()
+  {
+    new RahaHome(this).show();
+  }
+
+  void rahaMapSearch() { showSearch(""); }
+  void rahaMaps() { onDownloadMapsOptionSelected(); }
+  void rahaSettings() { onSettingsOptionSelected(); }
+  void rahaBookmarks() { showBookmarks(); }
+  void rahaTracks() { onTrackRecordingOptionSelected(); }
+  void rahaShare() { onShareLocationOptionSelected(); }
+  void rahaContact() { showRahaContact(); }
+  void rahaGuide() { showRahaInfo(R.string.raha_guide, R.string.raha_guide_text); }
+  void rahaFeatures() { showRahaInfo(R.string.raha_features, R.string.raha_features_text); }
+  void rahaOriginalMenu() { showBottomSheet(MAIN_MENU_ID); }
+  android.location.Location rahaLocation() { return MwmApplication.from(this).getLocationHelper().getSavedLocation(); }
 
   private void showRahaInfo(int title, int message)
   {
