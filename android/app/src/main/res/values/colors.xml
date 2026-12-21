@@ -8,9 +8,9 @@
   <color name="text_light_subtitle">@color/white_secondary</color>
   <color name="text_light_hint">@color/white_lightest</color>
 
-  <color name="base_accent">#FF37653F</color>
-  <color name="base_accent_pressed">#FF588157</color>
-  <color name="base_accent_transparent">#1EF9B42D</color>
+  <color name="base_accent">#FF075B4C</color>
+  <color name="base_accent_pressed">#FF126F5D</color>
+  <color name="base_accent_transparent">#1E36B99A</color>
 
   <color name="dark_red">#F51E30</color>
   <color name="base_red">#DE241B</color>

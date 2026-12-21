@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="base_accent">#FF7CBC7B</color>
-  <color name="base_accent_pressed">#FF588157</color>
+  <color name="base_accent">#FF80D8C0</color>
+  <color name="base_accent_pressed">#FF36B99A</color>
 
   <color name="icon_tint">#FFF</color>
 
