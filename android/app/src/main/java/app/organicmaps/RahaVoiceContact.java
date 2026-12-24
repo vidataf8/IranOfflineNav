@@ -89,7 +89,7 @@ public final class RahaVoiceContact extends Activity {
     if(name.isEmpty()||(sms&&body.getText().toString().trim().isEmpty())){status.setText("اطلاعات را کامل کنید.");return;}
     String number=digits(name);
     if(number.matches("[+]?[0-9]{3,15}")){open(number);return;}
-    if(android.os.Build.VERSION.SDK_INT>=23&&checkSelfPermission(android.Manifest.permission.READ_CONTACTS)!=0){
+    if(android.os.Build.VERSION.SDK_INT>=23&&checkSelfPermission(android.Manifest.permission.READ_CONTACTS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
       requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS},CONTACTS);return;
     }
     Set<String> numbers=new LinkedHashSet<>();
@@ -102,7 +102,7 @@ public final class RahaVoiceContact extends Activity {
   }
   @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){
     super.onRequestPermissionsResult(code,p,g);
-    if(code==CONTACTS&&g.length>0&&g[0]==0)resolve();else status.setText("بدون مجوز هم می‌توانید شماره را وارد کنید.");
+    if(code==CONTACTS&&g.length>0&&g[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)resolve();else status.setText("بدون مجوز هم می‌توانید شماره را وارد کنید.");
   }
   private void open(String n){
     Intent i=new Intent(sms?Intent.ACTION_SENDTO:Intent.ACTION_DIAL,Uri.fromParts(sms?"smsto":"tel",n,null));
