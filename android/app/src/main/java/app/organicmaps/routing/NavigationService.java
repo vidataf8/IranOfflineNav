@@ -165,9 +165,13 @@ public class NavigationService extends Service implements LocationListener
     return mNotificationBuilder;
   }
 
+  private final app.organicmaps.RahaRouteAudio raha = new app.organicmaps.RahaRouteAudio();
+  private boolean rahaStarted;
+  private boolean rahaFinished;
   @Override
   public void onCreate()
   {
+    super.onCreate();
     Logger.i(TAG);
 
     mPlayer = new MediaPlayerWrapper(getApplicationContext());
@@ -181,7 +185,9 @@ public class NavigationService extends Service implements LocationListener
     mNotificationBuilder = null;
     mCarNotificationExtender = null;
     MwmApplication.from(this).getLocationHelper().removeListener(this);
+    if (!rahaFinished) app.organicmaps.RahaRouteAudio.stop();
     TtsPlayer.INSTANCE.stop();
+    super.onDestroy();
 
     // The notification is cancelled automatically by the system.
 
@@ -250,6 +256,10 @@ public class NavigationService extends Service implements LocationListener
 
     final LocationHelper locationHelper = MwmApplication.from(this).getLocationHelper();
 
+    if (!rahaStarted) {
+      rahaStarted = true;
+      app.organicmaps.RahaRouteAudio.play(this, 13, false);
+    }
     // Subscribe to location updates. This call is idempotent.
     locationHelper.addListener(this);
 
@@ -276,18 +286,10 @@ public class NavigationService extends Service implements LocationListener
     if (!routingController.isNavigating())
       return;
 
-    // Voice the turn notification first.
-    final String[] turnNotifications = Framework.nativeGenerateNotifications(Config.TTS.getAnnounceStreets());
-    if (turnNotifications != null)
-      TtsPlayer.INSTANCE.playTurnNotifications(turnNotifications);
-
-    // TODO: consider to create callback mechanism to transfer 'ROUTE_IS_FINISHED' event from
-    // the core to the platform code (https://github.com/organicmaps/organicmaps/issues/3589),
-    // because calling the native method 'nativeIsRouteFinished'
-    // too often can result in poor UI performance.
-    // This check should be done after playTurnNotifications() to play the last turn notification.
     if (Framework.nativeIsRouteFinished())
     {
+      rahaFinished = true;
+      app.organicmaps.RahaRouteAudio.play(this, 9, false);
       routingController.cancel();
       MwmApplication.from(this).getLocationHelper().restartWithNewMode();
       stopSelf();
@@ -298,6 +300,7 @@ public class NavigationService extends Service implements LocationListener
     if (routingInfo == null)
       return;
 
+    raha.update(this, routingInfo);
     if (routingInfo.shouldPlayWarningSignal())
       mPlayer.playback(R.raw.speed_cams_beep);
 

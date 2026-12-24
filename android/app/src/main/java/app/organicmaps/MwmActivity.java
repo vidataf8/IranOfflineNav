@@ -304,7 +304,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
         && (getIntent().getAction() == null || Intent.ACTION_MAIN.equals(getIntent().getAction())))
     {
       rahaHomeShown = true;
-      if (!getSharedPreferences("raha_local", MODE_PRIVATE).getBoolean("direct_map", false))
+      android.content.SharedPreferences startup = getSharedPreferences("raha_local", MODE_PRIVATE);
+      if (!startup.getBoolean("tiles05", false))
+        startup.edit().putBoolean("tiles05",true).putBoolean("direct_map",false).apply();
+      if (!startup.getBoolean("direct_map", false))
         showRahaHome();
     }
   }
@@ -508,6 +511,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   protected void onSafeCreate(@Nullable Bundle savedInstanceState)
   {
     super.onSafeCreate(savedInstanceState);
+    if (savedInstanceState != null)
+      rahaHomeShown = savedInstanceState.getBoolean("rahaHomeShown",false);
 
     mIsTabletLayout = getResources().getBoolean(R.bool.tabletLayout);
 
@@ -1136,6 +1141,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
       RoutingController.get().deleteSavedRoute();
 
     outState.putBoolean(POWER_SAVE_DISCLAIMER_SHOWN, mPowerSaveDisclaimerShown);
+    outState.putBoolean("rahaHomeShown",rahaHomeShown);
     super.onSaveInstanceState(outState);
   }
 
@@ -1897,18 +1903,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     if (Config.isTtsMessageDelivered())
       return;
 
-    String languageDisplayName = TtsPlayer.INSTANCE.getLanguageDisplayName();
-
-    if (languageDisplayName != null)
-    {
-      String navigationStartMessage = getResources().getString(R.string.navigation_start_tts_message);
-      navigationStartMessage += languageDisplayName;
-      Toast.makeText(this, navigationStartMessage, Toast.LENGTH_LONG).show();
-    }
-    else
-      Toast.makeText(this, getResources().getString(R.string.navigation_start_tts_disabled_message), Toast.LENGTH_LONG)
-          .show();
-
+    Toast.makeText(this, RahaRouteAudio.enabled(this) ? "راهنمای صوتی رها فعال است" : "راهنمای صوتی رها خاموش است", Toast.LENGTH_SHORT).show();
     Config.setTtsMessageDelivered();
   }
 
@@ -2608,9 +2603,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
         items.add(new MenuBottomSheetItem(R.string.about_help, R.drawable.ic_logo_monochrome, this::showHelp));
 
       items.add(new MenuBottomSheetItem(R.string.raha_guide, R.drawable.ic_logo_monochrome,
-                                        () -> showRahaInfo(R.string.raha_guide, R.string.raha_guide_text)));
+                                        this::rahaGuide));
       items.add(new MenuBottomSheetItem(R.string.raha_features, R.drawable.ic_logo_monochrome,
-                                        () -> showRahaInfo(R.string.raha_features, R.string.raha_features_text)));
+                                        this::rahaFeatures));
       items.add(new MenuBottomSheetItem(R.string.raha_contact, R.drawable.ic_share, this::showRahaContact));
       return items;
     }
@@ -2628,10 +2623,15 @@ public class MwmActivity extends BaseMwmFragmentActivity
     return null;
   }
 
+  private final ActivityResultLauncher<Intent> rahaLauncher =
+      registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+        if (result.getResultCode() == Activity.RESULT_OK && !isFinishing())
+          new RahaHome(this).show();
+      });
   private boolean rahaHomeShown;
   private void showRahaHome()
   {
-    new RahaHome(this).show();
+    rahaLauncher.launch(new Intent(this, RahaPortal.class));
   }
 
   void rahaMapSearch() { showSearch(""); }
@@ -2641,8 +2641,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   void rahaTracks() { onTrackRecordingOptionSelected(); }
   void rahaShare() { onShareLocationOptionSelected(); }
   void rahaContact() { showRahaContact(); }
-  void rahaGuide() { showRahaInfo(R.string.raha_guide, R.string.raha_guide_text); }
-  void rahaFeatures() { showRahaInfo(R.string.raha_features, R.string.raha_features_text); }
+  void rahaGuide() { rahaLauncher.launch(new Intent(this,RahaPortal.class).putExtra("guide",true)); }
+  void rahaFeatures() { rahaGuide(); }
   void rahaOriginalMenu() { showBottomSheet(MAIN_MENU_ID); }
   android.location.Location rahaLocation() { return MwmApplication.from(this).getLocationHelper().getSavedLocation(); }
 

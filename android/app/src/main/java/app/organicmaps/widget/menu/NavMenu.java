@@ -241,9 +241,7 @@ public class NavMenu
 
   private void onTtsClicked()
   {
-    if (!TtsPlayer.isReady())
-      Toast.makeText(mActivity, R.string.pref_tts_no_system_tts_short, Toast.LENGTH_SHORT).show();
-    TtsPlayer.setEnabled(!TtsPlayer.isEnabled());
+    app.organicmaps.RahaRouteAudio.toggle(mActivity);
     refreshTts();
   }
 
@@ -310,7 +308,7 @@ public class NavMenu
 
   public void refreshTts()
   {
-    boolean ttsEnabled = TtsPlayer.isEnabled();
+    boolean ttsEnabled = app.organicmaps.RahaRouteAudio.enabled(mActivity);
     mTts.setImageResource(ttsEnabled ? R.drawable.ic_voice_on : R.drawable.ic_voice_off);
     mTts.setImageTintList(MaterialColors.getColorStateListOrNull(mActivity, ttsEnabled ? com.google.android.material.R.attr.colorSecondary : R.attr.iconTint));
     mTts.setContentDescription(mActivity.getResources().getString(ttsEnabled ? R.string.tts_toggle_disable : R.string.tts_toggle_enable));

@@ -54,8 +54,8 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
 
     if (key.equals(getString(R.string.pref_tts_screen)))
     {
-      getSettingsActivity().stackFragment(VoiceInstructionsSettingsFragment.class,
-                                          getString(R.string.pref_tts_enable_title), null);
+      app.organicmaps.RahaRouteAudio.settings(requireActivity());
+      return true;
     }
     else if (key.equals(getString(R.string.pref_android_auto_support)))
     {
@@ -68,7 +68,7 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
   private void updateVoiceInstructionsPrefsSummary()
   {
     final Preference pref = getPreference(getString(R.string.pref_tts_screen));
-    pref.setSummary(Config.TTS.isEnabled() ? R.string.on : R.string.off);
+    pref.setSummary(app.organicmaps.RahaRouteAudio.enabled(requireContext()) ? R.string.on : R.string.off);
   }
 
   private void initAutoRerouteCallback()

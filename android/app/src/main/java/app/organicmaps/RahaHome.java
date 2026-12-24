@@ -31,12 +31,12 @@ final class RahaHome {
     home=new Dialog(a); ScrollView scroll=new ScrollView(a); body=new LinearLayout(a);
     body.setOrientation(LinearLayout.VERTICAL);body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);body.setPadding(dp(12),dp(12),dp(12),dp(20));scroll.addView(body);
     a.getLayoutInflater().inflate(R.layout.raha_menu_header,body,true);
-    go("شروع مسیریابی آفلاین",a::rahaMapSearch);go("دانلود نقشه‌ها",a::rahaMaps);go("راهنمای استفاده از برنامه",a::rahaGuide);
+    go("شروع مسیریابی آفلاین",a::rahaMapSearch);go("دانلود نقشه‌ها",a::rahaMaps);go("راهنمای استفاده از برنامه",()->a.startActivity(new Intent(a,RahaPortal.class).putExtra("guide",true)));
     section("خودرو و سفر");button(body,"مدیریت خودرو و موعد سرویس",this::vehicle);button(body,"محاسبه هزینه سوخت",this::fuel);button(body,"محل پارک خودرو",this::parking);
     go("مکان‌های موردعلاقه",a::rahaBookmarks);go("ضبط مسیر",a::rahaTracks);go("اشتراک موقعیت",a::rahaShare);
     section("تنظیمات و اطلاعات");go("تنظیمات مسیریاب",a::rahaSettings);
     button(body,"تنظیم صفحه شروع",()->new MaterialAlertDialogBuilder(a).setTitle("صفحه شروع").setSingleChoiceItems(new String[]{"منوی اصلی","مستقیم نقشه"},prefs.getBoolean("direct_map",false)?1:0,(d,w)->{prefs.edit().putBoolean("direct_map",w==1).apply();d.dismiss();}).show());
-    go("امکانات برنامه",a::rahaFeatures);button(body,"سایر برنامه‌های ما",()->info("سایر برنامه‌های ما","رها جون و همه‌چی‌دان؛ لینک رسمی پس از انتشار اضافه می‌شود."));
+    go("امکانات برنامه",()->a.startActivity(new Intent(a,RahaPortal.class).putExtra("guide",true)));
     go("گزینه‌های اصلی نقشه",a::rahaOriginalMenu);go("تماس با ما",a::rahaContact);
     home.setContentView(scroll);home.show();if(home.getWindow()!=null)home.getWindow().setLayout(-1,-1);
     String due=dueText();if(!due.isEmpty())info("موعد خودرو",due);

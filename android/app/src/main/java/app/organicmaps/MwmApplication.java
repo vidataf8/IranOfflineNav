@@ -144,6 +144,15 @@ public class MwmApplication extends Application implements Application.ActivityL
     CrashHandlerUtils.installHandlers(this);
 
     sInstance = this;
+    android.content.SharedPreferences rp = getSharedPreferences("raha_local", MODE_PRIVATE);
+    if (!rp.getBoolean("persian05", false))
+    {
+      rp.edit().putBoolean("persian05", true).apply();
+      if (android.os.Build.VERSION.SDK_INT >= 33)
+        getSystemService(android.app.LocaleManager.class).setApplicationLocales(android.os.LocaleList.forLanguageTags("fa"));
+      else
+        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("fa"));
+    }
 
     PreferenceManager.setDefaultValues(this, R.xml.prefs_main, false);
     mOrganicMaps = new OrganicMaps(getApplicationContext(), BuildConfig.FLAVOR, BuildConfig.APPLICATION_ID,

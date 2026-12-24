@@ -238,10 +238,10 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   {
     final Action.Builder ttsActionBuilder = new Action.Builder();
     @DrawableRes
-    final int imgRes = TtsPlayer.isEnabled() ? R.drawable.ic_voice_on : R.drawable.ic_voice_off;
+    final int imgRes = app.organicmaps.RahaRouteAudio.enabled(getCarContext()) ? R.drawable.ic_voice_on : R.drawable.ic_voice_off;
     ttsActionBuilder.setIcon(new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), imgRes)).build());
     ttsActionBuilder.setOnClickListener(() -> {
-      TtsPlayer.setEnabled(!TtsPlayer.isEnabled());
+      app.organicmaps.RahaRouteAudio.toggle(getCarContext());
       invalidate();
     });
 

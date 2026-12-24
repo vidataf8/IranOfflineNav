@@ -79,6 +79,7 @@
   </queries>
 
   <!-- "android:resizeableActivity" allows free-form and split-screen modes -->
+  <uses-permission android:name="android.permission.READ_CONTACTS" />
   <application
       android:name=".MwmApplication"
       android:allowBackup="true"
@@ -96,6 +97,8 @@
       android:manageSpaceActivity="${applicationId}.ManageSpaceActivity"
       tools:targetApi="33">
 
+    <activity android:name=".RahaPortal" android:exported="false" android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+    <activity android:name=".RahaVoiceContact" android:exported="false" android:theme="@android:style/Theme.Material.Light"/>
     <!-- Allows for config and orientation change without killing/restarting main activity -->
     <activity
       android:name="app.organicmaps.SplashActivity"
