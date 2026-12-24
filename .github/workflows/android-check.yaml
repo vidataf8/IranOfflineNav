@@ -98,6 +98,19 @@ jobs:
           ninja --version
           ./gradlew -P${{ matrix.arch }} assemble${{ matrix.flavor }}
 
+      - name: Verify native library and voice bank
+        run: |
+          python3 - <<'PY'
+          import glob, zipfile, hashlib
+          files=glob.glob("android/app/build/outputs/apk/**/*.apk",recursive=True)
+          assert files
+          for path in files:
+              with zipfile.ZipFile(path) as apk:
+                  assert apk.getinfo("lib/arm64-v8a/liborganicmaps.so").file_size>0
+                  bank=b"".join(apk.read(f"assets/raha_nav_parts/part{i:04d}") for i in range(306))
+                  assert hashlib.sha256(bank).hexdigest()=="583cd191b8a0a4d1e28544d8b75e35d1abdd9aec11f47141a71fd8ba42bd4173"
+          PY
+
       - name: Upload ${{ matrix.flavor }} apk
         uses: actions/upload-artifact@v6
         with:
