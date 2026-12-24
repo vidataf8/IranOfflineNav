@@ -22,7 +22,7 @@ public final class RahaVoiceContact extends Activity {
     ScrollView scroll=new ScrollView(this);
     LinearLayout form=new LinearLayout(this);
     form.setOrientation(LinearLayout.VERTICAL);
-    form.setLayoutDirection(1);
+    form.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
     int pad=(int)(20*getResources().getDisplayMetrics().density);
     form.setPadding(pad,pad,pad,pad);
     scroll.addView(form);
