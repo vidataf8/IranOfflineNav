@@ -302,7 +302,11 @@ public enum TtsPlayer
         final boolean isMusicActive = mAudioManager.isMusicActive();
         AudioManagerCompat.requestAudioFocus(mAudioManager, mAudioFocusRequest);
         final long delay = isMusicActive ? TTS_SPEAK_DELAY_MILLIS : 0;
-        delayHandler.postDelayed(() -> mTts.speak(textToSpeak, TextToSpeech.QUEUE_ADD, mParams, textToSpeak), delay);
+        delayHandler.postDelayed(() -> {
+          if (mTts == null) return;
+          RahaRecordedVoice.register(mContext, mTts, textToSpeak);
+          mTts.speak(textToSpeak, TextToSpeech.QUEUE_ADD, mParams, textToSpeak);
+        }, delay);
       }
       catch (IllegalArgumentException e)
       {

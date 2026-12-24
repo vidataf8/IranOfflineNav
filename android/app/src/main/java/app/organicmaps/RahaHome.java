@@ -29,7 +29,7 @@ final class RahaHome {
   private void section(String text) { TextView t=new TextView(a);t.setText(text);t.setTextSize(19);t.setPadding(0,dp(16),0,dp(4));body.addView(t); }
   void show() {
     home=new Dialog(a); ScrollView scroll=new ScrollView(a); body=new LinearLayout(a);
-    body.setOrientation(1);body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);body.setPadding(dp(12),dp(12),dp(12),dp(20));scroll.addView(body);
+    body.setOrientation(LinearLayout.VERTICAL);body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);body.setPadding(dp(12),dp(12),dp(12),dp(20));scroll.addView(body);
     a.getLayoutInflater().inflate(R.layout.raha_menu_header,body,true);
     go("شروع مسیریابی آفلاین",a::rahaMapSearch);go("دانلود نقشه‌ها",a::rahaMaps);go("راهنمای استفاده از برنامه",a::rahaGuide);
     section("خودرو و سفر");button(body,"مدیریت خودرو و موعد سرویس",this::vehicle);button(body,"محاسبه هزینه سوخت",this::fuel);button(body,"محل پارک خودرو",this::parking);
@@ -42,7 +42,7 @@ final class RahaHome {
     String due=dueText();if(!due.isEmpty())info("موعد خودرو",due);
   }
   private void info(String title,String msg){new MaterialAlertDialogBuilder(a).setTitle(title).setMessage(msg).setPositiveButton("باشه",null).show();}
-  private LinearLayout form(){LinearLayout l=new LinearLayout(a);l.setOrientation(1);l.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);l.setPadding(dp(20),dp(8),dp(20),dp(8));return l;}
+  private LinearLayout form(){LinearLayout l=new LinearLayout(a);l.setOrientation(LinearLayout.VERTICAL);l.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);l.setPadding(dp(20),dp(8),dp(20),dp(8));return l;}
   private EditText field(LinearLayout l,String hint,String value,int type){EditText e=new EditText(a);e.setHint(hint);e.setText(value);e.setInputType(type);l.addView(e);return e;}
   private String text(EditText e){return e.getText().toString().trim();}
   private String dueText(){StringBuilder b=new StringBuilder();String today=new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());String[] keys={"service","insurance","inspection"};String[] labels={"سرویس","بیمه","معاینه فنی"};for(int i=0;i<keys.length;i++){String v=prefs.getString(keys[i],"");if(!v.isEmpty()&&v.compareTo(today)<=0)b.append(labels[i]).append(": ").append(v).append("\n");}return b.toString();}
