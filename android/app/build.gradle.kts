@@ -172,7 +172,7 @@ android {
     val hasNonArm64Property = project.run {
         hasProperty("arm32") || hasProperty("armeabi-v7a") || hasProperty("x86") || hasProperty("x86_64") || hasProperty("x64")
     }
-    if (hasArm64Property || !hasNonArm64Property) {
+    if (!project.hasProperty("disableHWAsan") && (hasArm64Property || !hasNonArm64Property)) {
         sourceSets.getByName("debug") {
             resources.directories.add("src/debugArm64/resources")
         }
@@ -222,7 +222,7 @@ android {
         val taskName = getGradle().startParameter.taskRequests.toString().lowercase(Locale.getDefault())
 
         debug {
-            applicationIdSuffix = ".debug" // Allows installing debug and release builds together.
+            applicationIdSuffix = ".debug.alpha06" // Allows installing debug and release builds together.
             versionNameSuffix = "-debug"
             signingConfig = signingConfigs["debug"]
             resValue("string", "app_name", "$appName Debug")
