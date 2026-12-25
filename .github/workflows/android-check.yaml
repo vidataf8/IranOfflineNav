@@ -106,6 +106,8 @@ jobs:
           assert files
           for path in files:
               with zipfile.ZipFile(path) as apk:
+                  print("Lite APK bytes",__import__("os").path.getsize(path))
+                  print("Largest entries",sorted([(i.compress_size,i.filename) for i in apk.infolist()],reverse=True)[:8])
                   assert apk.getinfo("lib/arm64-v8a/liborganicmaps.so").file_size>0
                   assert not any(n.endswith('/wrap.sh') for n in apk.namelist())
                   for n in apk.namelist():

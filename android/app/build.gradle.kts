@@ -225,7 +225,7 @@ android {
             applicationIdSuffix = ".debug.alpha07" // Allows installing debug and release builds together.
             versionNameSuffix = "-debug"
             signingConfig = signingConfigs["debug"]
-            resValue("string", "app_name", "$appName Debug")
+            resValue("string", "app_name", "$appName Lite")
             buildConfigField("String", "GIT_HASH", "\"${rootProject.ext["gitHash"]}\"")
         }
         release {
@@ -353,7 +353,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.packaging.jniLibs.useLegacyPackaging.set(true) // for HWAsan
-        variant.packaging.jniLibs.keepDebugSymbols.add("**/liborganicmaps.so") // for debug syms
+        // Strip native debugging symbols from the distributable APK.
     }
 
     onVariants(selector().withBuildType("beta")) { variant ->

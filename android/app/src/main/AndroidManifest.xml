@@ -61,6 +61,8 @@
       android:protectionLevel="dangerous" />
 
   <queries>
+    <package android:name="com.google.android.googlequicksearchbox"/>
+    <intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="smsto"/></intent>
     <intent>
       <action android:name="android.intent.action.TTS_SERVICE"/>
     </intent>
@@ -79,7 +81,7 @@
   </queries>
 
   <!-- "android:resizeableActivity" allows free-form and split-screen modes -->
-  <uses-permission android:name="android.permission.READ_CONTACTS" />
+
   <application
       android:name=".MwmApplication"
       android:allowBackup="true"
@@ -98,7 +100,9 @@
       tools:targetApi="33">
 
     <activity android:name=".RahaPortal" android:exported="false" android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
-    <activity android:name=".RahaVoiceContact" android:exported="false" android:theme="@android:style/Theme.Material.Light"/>
+    <service android:name=".RahaNotices" android:exported="false" android:label="رها مسیر • کارت تماس و پیامک" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+    </service>
     <!-- Allows for config and orientation change without killing/restarting main activity -->
     <activity
       android:name="app.organicmaps.SplashActivity"

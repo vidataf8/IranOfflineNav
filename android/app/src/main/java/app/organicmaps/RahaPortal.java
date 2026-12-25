@@ -48,7 +48,41 @@ public final class RahaPortal extends Activity {
  }
  private void action(String key){setResult(RESULT_OK,new Intent().putExtra("portal",key));finish();}
  private void communication(){
-   new AlertDialog.Builder(this).setTitle("تماس و پیامک هوشمند").setItems(new String[]{"تماس صوتی","پیامک صوتی"},(d,i)->contact(i==1)).setNegativeButton("بازگشت",null).show();
+   boolean on=RahaNotices.enabled(this);
+   new AlertDialog.Builder(this).setTitle("کارت متنی تماس و پیامک")
+     .setMessage("فقط روی نقشه نام تماس‌گیرنده یا فرستنده نمایش داده می‌شود. پاسخ به پیام در برنامهٔ پیامک است. دسترسی اعلان‌ها گسترده است. رها اعلان‌ها را ذخیره نمی‌کند. با خاموش کردن کارت‌ها می‌توانید مجوز را هم در تنظیمات گوشی لغو کنید.")
+     .setPositiveButton(on?"خاموش کردن":"فعال‌سازی",(d,i)->{
+       getSharedPreferences("raha_local",0).edit().putBoolean("notices08",!on).apply();
+       if(!on)noticeAccess();
+     }).setNeutralButton("دسترسی اعلان‌ها",(d,i)->noticeAccess()).setNegativeButton("بستن",null).show();
+ }
+ private void noticeAccess(){
+   try{startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));}
+   catch(ActivityNotFoundException e){Toast.makeText(this,"در تنظیمات گوشی دسترسی به اعلان‌ها را جست‌وجو کنید",Toast.LENGTH_LONG).show();}
+ }
+ private void destination(){
+   Intent i=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+      .setPackage("com.google.android.googlequicksearchbox")
+      .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+      .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,"fa-IR")
+      .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,"مقصد را بگویید");
+   try{startActivityForResult(i,809);}
+   catch(ActivityNotFoundException|SecurityException ex){typed("");}
+ }
+ @Override protected void onActivityResult(int code,int result,Intent data){
+   super.onActivityResult(code,result,data);
+   if(code!=809||result!=RESULT_OK)return;
+   ArrayList<String> texts=data==null?null:data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+   if(texts==null||texts.isEmpty())typed("");else searchPlace(texts.get(0));
+ }
+ private void typed(String query){
+   EditText input=new EditText(this);input.setText(query);input.setHint("نام مقصد");
+   new AlertDialog.Builder(this).setTitle("جست‌وجوی متنی مقصد").setMessage("گفتار گوگل در دسترس نیست.").setView(input)
+    .setPositiveButton("جست‌وجو",(d,i)->searchPlace(input.getText().toString())).setNegativeButton("لغو",null).show();
+ }
+ private void searchPlace(String text){
+   if(text==null||text.trim().isEmpty())return;
+   setResult(RESULT_OK,new Intent().putExtra("portal","search").putExtra("destination",text.trim()));finish();
  }
  private LinearLayout row(LinearLayout wrap){
    LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER);wrap.addView(r,-1,-2);return r;
@@ -71,8 +105,11 @@ public final class RahaPortal extends Activity {
    TextView mode=label(dark?"حالت روز":"حالت شب",14,accent,true);mode.setBackground(bg(card,20));mode.setOnClickListener(v->{pref.edit().putBoolean("night07",!dark).apply();recreate();});top.addView(mode,dp(95),dp(46));
    TextView open=label("ورود به نقشه و مسیریابی",18,Color.WHITE,true);open.setBackground(bg(0xff0666e4,16));open.setOnClickListener(v->map());
    LinearLayout.LayoutParams banner=new LinearLayout.LayoutParams(-1,dp(58));banner.setMargins(dp(5),dp(14),dp(5),dp(8));wrap.addView(open,banner);
+   TextView mic=label("جست‌وجوی صوتی مقصد با گوگل",16,accent,true);
+   mic.setBackground(bg(card,16));mic.setOnClickListener(v->destination());
+   wrap.addView(mic,-1,dp(52));
    LinearLayout r=row(wrap);
-   tile(r,"M3 4L8 3L10 8L7 10Q9 15 14 17L16 14L21 16L20 21Q5 20 3 4 M14 3Q21 3 21 10 M14 7Q17 7 17 10","تماس و پیامک هوشمند",this::communication);
+   tile(r,"M3 4L8 3L10 8L7 10Q9 15 14 17L16 14L21 16L20 21Q5 20 3 4 M14 3Q21 3 21 10 M14 7Q17 7 17 10","کارت تماس و پیامک",this::communication);
    tile(r,"M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22Z M9 2V19 M15 5V22","نقشه‌های آفلاین",this::maps);
    r=row(wrap);
    tile(r,"M9 5A3 3 0 0 1 15 5V11A3 3 0 0 1 9 11Z M5 10A7 7 0 0 0 19 10 M12 17V22 M9 22H15","صدای راهنمای رها",this::voice);
@@ -92,7 +129,7 @@ public final class RahaPortal extends Activity {
    setContentView(scroll);
    if(b==null && getIntent().getBooleanExtra("guide",false))guide();
  }
- private void contact(boolean sms){startActivity(new Intent(this,RahaVoiceContact.class).putExtra("sms",sms));}
+
  private void say(String s){
    pending=s;
    if(speech==null){
@@ -115,13 +152,13 @@ public final class RahaPortal extends Activity {
   dlg.getButton(-2).setOnClickListener(v->{pending="";if(speech!=null)speech.stop();});
  }
  private void guide(){
-   String[] subjects={"آماده‌سازی نقشه‌های ایران","انتخاب مقصد و شروع حرکت","آزمایش مسیریابی آفلاین","تنظیم صدای مسیر","تماس و پیامک صوتی","اعلام ساعت","رفع اشکال و گزارش خطا"};
+   String[] subjects={"آماده‌سازی نقشه‌های ایران","انتخاب مقصد و شروع حرکت","آزمایش مسیریابی آفلاین","تنظیم صدای مسیر","کارت تماس و پیامک","اعلام ساعت","رفع اشکال و گزارش خطا"};
    String[] details={
     "پیش از سفر به اینترنت وصل شوید و نقشه‌های ایران را باز کنید. شهر را جست‌وجو کنید یا یکی از سه بستهٔ شمال، جنوب و شرق ایران را انتخاب کنید. منطقهٔ شامل شهر مبدأ، مقصد و تمام مناطق بین راه را دانلود کنید. بسته‌ها ممکن است چند شهر را پوشش دهند. تا پایان دانلود صبر کنید.",
     "از صفحهٔ اصلی وارد نقشه شوید. مکان گوشی را روشن کنید و مجوز موقعیت دقیق را بدهید. مقصد را جست‌وجو کنید یا روی نقشه نگه دارید. گزینهٔ مسیر به اینجا را بزنید، مبدأ و حالت خودرو را انتخاب کنید و پس از محاسبه، شروع را بزنید.",
     "بعد از دانلود نقشه‌ها، اینترنت همراه و وای‌فای را خاموش کنید. مکان گوشی روشن بماند. مقصد تازه‌ای در منطقهٔ دانلودشده انتخاب کنید. اگر مسیری پیدا نشد، کامل بودن نقشه‌های بین راه و دسترسی به موقعیت را بررسی کنید.",
     "ابتدا از صفحهٔ اصلی صدای رها را آزمایش کنید. بلندی صدای رسانه و اتصال بلوتوث را بررسی کنید. هنگام مسیریابی، علامت بلندگو نباید بی‌صدا باشد. فرمان گردش هنگام نزدیک شدن به مانور پخش می‌شود. انتخاب مقصد به تنهایی تست پخش فرمان نیست.",
-    "تماس صوتی یا پیامک صوتی را انتخاب کنید. نام مخاطب را دقیقاً مانند دفترچه تلفن بگویید یا شماره را وارد کنید. برای پیامک، متن را جداگانه بگویید. نام، شماره و متن را بررسی و سپس در برنامهٔ گوشی تأیید کنید. گفتار فارسی ممکن است به اینترنت نیاز داشته باشد.",
+    "برای مشاهدهٔ نام تماس‌گیرنده یا فرستنده روی نقشه، کارت تماس و پیامک را فعال کنید. برای جست‌وجوی صوتی مقصد، گفتار شما ممکن است برای گوگل ارسال شود. مسیریابی و ساعت از ضبط‌های رها استفاده می‌کنند.",
     "برای شنیدن ساعت با صدای ضبط‌شدهٔ رها، اعلام ساعت را بزنید. ساعت و دقیقه از زمان محلی گوشی خوانده می‌شوند. برای خواندن متن راهنما، خروجی گفتار فارسی گوشی را فعال کنید.",
     "اگر برنامه بسته شد، مدل گوشی، نسخهٔ اندروید، نسخهٔ برنامه و آخرین کاری را که انجام دادید ثبت کنید. در صورت سکوت، نتیجهٔ آزمایش صدا و نام محدودهٔ نقشه را هم یادداشت کنید. هنگام رانندگی با گوشی کار نکنید."
    };
