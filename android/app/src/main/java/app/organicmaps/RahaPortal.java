@@ -232,7 +232,7 @@ public final class RahaPortal extends Activity {
    String[] ids={"Iran_North","Iran_South","Iran_East"};
    long total=0;int readyCount=0;
    for(String id:ids){CountryItem item=CountryItem.fill(id);if(item.status==CountryItem.STATUS_DONE)readyCount++;else total+=item.totalSize;}
-   new AlertDialog.Builder(this).setTitle("نقشه‌های آفلاین").setMessage(String.format(new Locale("fa"),"ایران • %d از ۳ بخش آماده\nحجم کامل بخش‌های باقی‌مانده حدود %.0f مگابایت\nنقشهٔ پایهٔ جهان در برنامه است.",readyCount,total/1048576.0))
+   new AlertDialog.Builder(this).setTitle("نقشه‌های آفلاین").setMessage(String.format(new Locale("fa"),"ایران • %d از ۳ بخش آماده\nحجم کامل بخش‌های باقی‌مانده حدود %.0f مگابایت\nنقشهٔ پایهٔ جهان در راه‌اندازی اولیه دریافت می‌شود.",readyCount,total/1048576.0))
     .setPositiveButton("دانلود کامل ایران",(d,i)->{
       for(String id:ids){int state=CountryItem.fill(id).status;
         if(state==CountryItem.STATUS_DONE)continue;

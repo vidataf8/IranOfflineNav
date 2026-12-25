@@ -37,6 +37,15 @@ public final class RahaRouteAudio {
    if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("cache");
    File dest=new File(dir,id+".wav");
    if(dest.length()>44)return dest;
+   String asset="raha_route/"+id+".wav";
+   try(InputStream in=c.getAssets().open(asset)){
+     File slim=new File(dir,"single.tmp");
+     try(OutputStream out=new FileOutputStream(slim)){
+       byte[] buffer=new byte[16384];int n;while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
+     }
+     if(slim.length()<=44||!slim.renameTo(dest))throw new IOException("clip");
+     return dest;
+   }catch(FileNotFoundException ignored){}
    File bank=new File(dir,"bank.zip");
    byte[] buf=new byte[32768];
    if(bank.length()!=19999967L){

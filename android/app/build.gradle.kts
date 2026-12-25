@@ -351,6 +351,9 @@ android {
 }
 
 androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.jniLibs.useLegacyPackaging.set(true)
+    }
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.packaging.jniLibs.useLegacyPackaging.set(true) // for HWAsan
         // Strip native debugging symbols from the distributable APK.

@@ -97,6 +97,21 @@ jobs:
         with:
           key: ${{ github.workflow }}-${{ matrix.flavor }}
 
+      - name: Package only navigation recordings in use
+        run: |
+          python3 - <<'PY'
+          import pathlib,io,zipfile,hashlib,shutil
+          root=pathlib.Path("android/sdk/src/main/assets")
+          parts=root/"raha_nav_parts"
+          raw=b"".join((parts/("part%04d"%i)).read_bytes() for i in range(306))
+          assert hashlib.sha256(raw).hexdigest()=="583cd191b8a0a4d1e28544d8b75e35d1abdd9aec11f47141a71fd8ba42bd4173"
+          bank=zipfile.ZipFile(io.BytesIO(raw))
+          target=root/"raha_route"
+          target.mkdir(exist_ok=True)
+          for i in [*range(1,12),13,17,18,39,40,*range(262,268),504,505]:
+              (target/f"{i}.wav").write_bytes(bank.read(f"{i}.wav"))
+          shutil.rmtree(parts)
+          PY
       - name: Compile ${{ matrix.flavor }}
         shell: bash
         working-directory: android
@@ -132,8 +147,7 @@ jobs:
                   clock=zipfile.ZipFile(io.BytesIO(apk.read("assets/raha_clock.zip")))
                   for number in [*range(74,134),187,193,194,788]:
                       assert clock.read(str(number)).startswith(b'OggS')
-                  bank=b"".join(apk.read(f"assets/raha_nav_parts/part{i:04d}") for i in range(306))
-                  assert hashlib.sha256(bank).hexdigest()=="583cd191b8a0a4d1e28544d8b75e35d1abdd9aec11f47141a71fd8ba42bd4173"
+                  assert sum(n.startswith("assets/raha_route/") for n in apk.namelist())==24
           PY
 
       - name: Upload ${{ matrix.flavor }} apk
