@@ -49,7 +49,7 @@ kotlin {
 }
 
 val appName = "رها مسیر"
-val appId = "app.comaps"
+val appId = "ir.raha.masir"
 // These are properly set in the 'secure.properties.*' files but must be declared here for build sync to succeed.
 project.ext["secretTestStoreFile"] = "comaps-test.keystore"
 project.ext["secretTestStorePassword"] = ""
@@ -138,8 +138,8 @@ android {
 
         create("fdroid") {
             dimension = "default"
-            applicationIdSuffix = ".fdroid"
-            versionName = "${android.defaultConfig.versionName!!}-FDroid"
+            // Dedicated application id for Raha Masir
+            versionName = "1.0.0"
             buildConfigField("String", "SUPPORT_MAIL", "\"fdroid@comaps.app\"")
         }
 

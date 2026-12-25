@@ -93,6 +93,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     // Top frame
     View topFrame = mFrame.findViewById(R.id.nav_top_frame);
     View turnFrame = topFrame.findViewById(R.id.nav_next_turn_frame);
+    turnFrame.setOnLongClickListener(view->{app.organicmaps.RahaHud.show(activity);return true;});
     mNextTurnImage = turnFrame.findViewById(R.id.turn);
     mNextTurnDistance = turnFrame.findViewById(R.id.distance);
     mCircleExit = turnFrame.findViewById(R.id.circle_exit);

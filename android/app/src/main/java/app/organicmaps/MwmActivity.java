@@ -304,11 +304,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
         && (getIntent().getAction() == null || Intent.ACTION_MAIN.equals(getIntent().getAction())))
     {
       rahaHomeShown = true;
-      android.content.SharedPreferences startup = getSharedPreferences("raha_local", MODE_PRIVATE);
-      if (!startup.getBoolean("tiles05", false))
-        startup.edit().putBoolean("tiles05",true).putBoolean("direct_map",false).apply();
-      if (!startup.getBoolean("direct_map", false))
-        showRahaHome();
+      showRahaHome();
     }
   }
 
@@ -1224,7 +1220,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
   protected void onResume()
   {
     super.onResume();
-    RahaNotices.enter(this);
     ThemeSwitcher.INSTANCE.restart(mMapController.isRenderingActive());
     refreshSearchToolbar();
     setFullscreen(isFullscreen());
@@ -1258,7 +1253,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
     MwmApplication.from(this).getSensorHelper().removeListener(this);
     dismissLocationErrorDialog();
     dismissAlertDialog();
-    RahaNotices.leave(this);
     super.onPause();
   }
 
@@ -2633,7 +2627,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
           String key=resultData==null?null:resultData.getStringExtra("portal");
           RahaHome tools=new RahaHome(this);
           switch(key==null?"":key){
-            case "search" -> showSearch(resultData.getStringExtra("destination"));
+            case "hud" -> RahaHud.show(this);
+            case "book" -> tools.book();
+            case "search" -> tools.lookup(resultData.getStringExtra("destination"));
             case "car" -> tools.vehicle();
             case "fuel" -> tools.fuel();
             case "park" -> tools.parking();
@@ -2650,6 +2646,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     rahaLauncher.launch(new Intent(this, RahaPortal.class));
   }
 
+  void rahaQuery(String s){showSearch(s);}
   void rahaMapSearch() { showSearch(""); }
   void rahaMaps() { onDownloadMapsOptionSelected(); }
   void rahaSettings() { onSettingsOptionSelected(); }

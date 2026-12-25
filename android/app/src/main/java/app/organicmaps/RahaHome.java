@@ -35,7 +35,6 @@ final class RahaHome {
     section("خودرو و سفر");button(body,"مدیریت خودرو و موعد سرویس",this::vehicle);button(body,"محاسبه هزینه سوخت",this::fuel);button(body,"محل پارک خودرو",this::parking);
     go("مکان‌های موردعلاقه",a::rahaBookmarks);go("ضبط مسیر",a::rahaTracks);go("اشتراک موقعیت",a::rahaShare);
     section("تنظیمات و اطلاعات");go("تنظیمات مسیریاب",a::rahaSettings);
-    button(body,"تنظیم صفحه شروع",()->new MaterialAlertDialogBuilder(a).setTitle("صفحه شروع").setSingleChoiceItems(new String[]{"منوی اصلی","مستقیم نقشه"},prefs.getBoolean("direct_map",false)?1:0,(d,w)->{prefs.edit().putBoolean("direct_map",w==1).apply();d.dismiss();}).show());
     go("امکانات برنامه",()->a.startActivity(new Intent(a,RahaPortal.class).putExtra("guide",true)));
     go("گزینه‌های اصلی نقشه",a::rahaOriginalMenu);go("تماس با ما",a::rahaContact);
     home.setContentView(scroll);home.show();if(home.getWindow()!=null)home.getWindow().setLayout(-1,-1);
@@ -49,6 +48,52 @@ final class RahaHome {
   private boolean date(String s){if(s.isEmpty())return true;try{SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd",Locale.US);f.setLenient(false);return s.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")&&f.parse(s)!=null;}catch(Exception e){return false;}}
   void vehicle(){LinearLayout l=form();EditText name=field(l,"نام خودرو",prefs.getString("car",""),1);EditText km=field(l,"کیلومتر فعلی",prefs.getString("km",""),2);EditText service=field(l,"سرویس بعدی (میلادی YYYY-MM-DD)",prefs.getString("service",""),1);EditText insurance=field(l,"بیمه (میلادی YYYY-MM-DD)",prefs.getString("insurance",""),1);EditText inspection=field(l,"معاینه فنی (میلادی YYYY-MM-DD)",prefs.getString("inspection",""),1);EditText notes=field(l,"سوابق و هزینه‌ها",prefs.getString("notes",""),131073);ScrollView sc=new ScrollView(a);sc.addView(l);androidx.appcompat.app.AlertDialog d=new MaterialAlertDialogBuilder(a).setTitle("مدیریت خودرو").setView(sc).setPositiveButton("ذخیره",null).setNegativeButton("لغو",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(w->{if(!date(text(service))||!date(text(insurance))||!date(text(inspection))){info("تاریخ نامعتبر","تاریخ میلادی را به شکل 2027-01-15 وارد کنید.");return;}prefs.edit().putString("car",text(name)).putString("km",text(km)).putString("service",text(service)).putString("insurance",text(insurance)).putString("inspection",text(inspection)).putString("notes",text(notes)).apply();d.dismiss();}));d.show();}
   private double num(EditText e){String s=text(e).replace('٫','.');StringBuilder b=new StringBuilder();for(char c:s.toCharArray()){int n=Character.digit(c,10);b.append(n>=0?(char)('0'+n):c);}double x=Double.parseDouble(b.toString());if(!Double.isFinite(x)||x<0)throw new IllegalArgumentException();return x;}
-  void fuel(){LinearLayout l=form();EditText km=field(l,"مسافت (کیلومتر)","",8194);EditText rate=field(l,"مصرف در صد کیلومتر (لیتر)","",8194);EditText price=field(l,"قیمت هر لیتر (تومان)","",8194);androidx.appcompat.app.AlertDialog d=new MaterialAlertDialogBuilder(a).setTitle("هزینه تقریبی سوخت").setView(l).setPositiveButton("محاسبه",null).setNegativeButton("بستن",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(w->{try{double liters=num(km)*num(rate)/100;double cost=liters*num(price);if(!Double.isFinite(cost)||!Double.isFinite(liters))throw new IllegalArgumentException();info("نتیجه",String.format(Locale.US,"سوخت: %.2f لیتر\nهزینه: %,.0f تومان",liters,cost));}catch(Exception e){info("خطا","اعداد معتبر وارد کنید.");}}));d.show();}
-  void parking(){new MaterialAlertDialogBuilder(a).setTitle("محل پارک").setItems(new String[]{"ذخیره موقعیت فعلی","نمایش محل ذخیره‌شده","حذف محل پارک"},(d,w)->{if(w==0){android.location.Location loc=a.rahaLocation();if(loc==null||Math.abs(android.os.SystemClock.elapsedRealtimeNanos()-loc.getElapsedRealtimeNanos())>120000000000L){info("موقعیت ناموجود","GPS را روشن کنید و پس از دریافت موقعیت تازه دوباره تلاش کنید.");return;}prefs.edit().putString("park",loc.getLatitude()+","+loc.getLongitude()).apply();info("محل پارک","موقعیت ذخیره شد.");}else if(w==1){String p=prefs.getString("park","");if(p.isEmpty()){info("محل پارک","هنوز موقعیتی ذخیره نشده است.");return;}home.dismiss();Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse("geo:"+p));i.setClass(a,SplashActivity.class);a.startActivity(i);}else{prefs.edit().remove("park").apply();}}).show();}
+  void fuel(){
+    new MaterialAlertDialogBuilder(a).setTitle("سوخت خودرو").setItems(new String[]{"برآورد سوخت و هزینهٔ سفر","مصرف واقعی در صد کیلومتر"},(dlg,index)->{
+      if(index==0){estimate();return;}
+      LinearLayout box=form();EditText km=field(box,"مسافت پیموده‌شده (کیلومتر)","",8194),liters=field(box,"سوخت مصرفی (لیتر)","",8194);
+      new MaterialAlertDialogBuilder(a).setTitle("مصرف واقعی").setView(box).setPositiveButton("محاسبه",(d,i)->{
+        try{double value=100*num(liters)/num(km);if(!Double.isFinite(value))throw new IllegalArgumentException();info("مصرف در صد کیلومتر",String.format(new Locale("fa"),"%.2f لیتر",value));}catch(Exception e){info("ورودی نامعتبر","مسافت مثبت و سوخت مصرفی را وارد کنید.");}
+      }).show();
+    }).show();
+  }
+  private void estimate(){LinearLayout l=form();EditText km=field(l,"مسافت (کیلومتر)","",8194);EditText rate=field(l,"مصرف در صد کیلومتر (لیتر)","",8194);EditText price=field(l,"قیمت هر لیتر (تومان)","",8194);androidx.appcompat.app.AlertDialog d=new MaterialAlertDialogBuilder(a).setTitle("هزینه تقریبی سوخت").setView(l).setPositiveButton("محاسبه",null).setNegativeButton("بستن",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(w->{try{double liters=num(km)*num(rate)/100;if(text(price).isEmpty()){info("سوخت سفر",String.format(new Locale("fa"),"%.2f لیتر",liters));return;}double cost=liters*num(price);if(!Double.isFinite(cost)||!Double.isFinite(liters))throw new IllegalArgumentException();info("نتیجه",String.format(new Locale("fa"),"سوخت: %.2f لیتر\nهزینه: %,.0f تومان",liters,cost));}catch(Exception e){info("خطا","اعداد معتبر وارد کنید.");}}));d.show();}
+  void parking(){new MaterialAlertDialogBuilder(a).setTitle("محل پارک").setItems(new String[]{"ذخیره موقعیت فعلی","نمایش محل ذخیره‌شده","حذف محل پارک"},(d,w)->{if(w==0){android.location.Location loc=a.rahaLocation();if(loc==null||Math.abs(android.os.SystemClock.elapsedRealtimeNanos()-loc.getElapsedRealtimeNanos())>120000000000L){info("موقعیت ناموجود","GPS را روشن کنید و پس از دریافت موقعیت تازه دوباره تلاش کنید.");return;}prefs.edit().putString("park",loc.getLatitude()+","+loc.getLongitude()).apply();info("محل پارک","موقعیت ذخیره شد.");}else if(w==1){String p=prefs.getString("park","");if(p.isEmpty()){info("محل پارک","هنوز موقعیتی ذخیره نشده است.");return;}if(home!=null)home.dismiss();Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse("geo:"+p));i.setClass(a,SplashActivity.class);a.startActivity(i);}else{prefs.edit().remove("park").apply();}}).show();}
+
+  private String norm(String s){return s.trim().replace('ي','ی').replace('ك','ک').replace("‌","").replace(" ","").toLowerCase(Locale.ROOT);}
+  private SharedPreferences places(){return a.getSharedPreferences("places_rc",0);}
+  void lookup(String s){
+    for(String name:places().getAll().keySet())if(norm(s).equals(norm(name))){route(name);return;}
+    a.rahaQuery(s);
+  }
+  private void route(String name){
+    String[] point=places().getString(name,"").split(",");
+    if(point.length!=2)return;
+    a.startLocationToPoint(app.organicmaps.sdk.bookmarks.data.MapObject.createMapObject(
+      app.organicmaps.sdk.bookmarks.data.FeatureId.EMPTY,app.organicmaps.sdk.bookmarks.data.MapObject.API_POINT,
+      name,"دفترچه",Double.parseDouble(point[0]),Double.parseDouble(point[1])));
+  }
+  void book(){
+    java.util.ArrayList<String> options=new java.util.ArrayList<>(places().getAll().keySet());
+    java.util.Collections.sort(options);options.add(0,"＋ ثبت اینجا با نام");
+    new MaterialAlertDialogBuilder(a).setTitle("دفترچهٔ مکان‌ها").setItems(options.toArray(new String[0]),(dlg,index)->{
+      String name=options.get(index);
+      if(index>0){
+        new MaterialAlertDialogBuilder(a).setTitle(name).setMessage(places().getString(name,"")).setPositiveButton("شروع مسیریابی",(d,i)->route(name))
+        .setNeutralButton("حذف",(d,i)->new MaterialAlertDialogBuilder(a).setTitle("حذف "+name+"؟").setPositiveButton("حذف",(v,j)->{places().edit().remove(name).apply();book();}).setNegativeButton("لغو",null).show()).setNegativeButton("بازگشت",(d,i)->book()).show();return;
+      }
+      android.location.Location loc=a.rahaLocation();
+      if(loc==null||Math.abs(android.os.SystemClock.elapsedRealtimeNanos()-loc.getElapsedRealtimeNanos())>60000000000L){
+        info("موقعیت تازه نداریم","مکان دقیق را روشن کنید و روی نقشه دکمهٔ مکان من را بزنید. بعد از دریافت موقعیت دوباره امتحان کنید.");return;}
+      LinearLayout l=form();EditText entry=field(l,"مثلاً خونه علی","",1);
+      String point=loc.getLatitude()+","+loc.getLongitude();
+      new MaterialAlertDialogBuilder(a).setTitle("ثبت اینجا").setMessage(point+"\nدقت تقریبی "+Math.round(loc.getAccuracy())+" متر").setView(l).setPositiveButton("ذخیره",(d,i)->{
+        String key=text(entry);if(norm(key).isEmpty()){info("نام خالی است","برای ذخیره نام بنویسید.");return;}
+        for(String old:places().getAll().keySet())if(norm(key).equals(norm(old))){
+          new MaterialAlertDialogBuilder(a).setTitle("جایگزینی "+old+"؟").setPositiveButton("جایگزینی",(v,j)->{places().edit().remove(old).putString(key,point).apply();book();}).setNegativeButton("لغو",null).show();return;
+        }
+        places().edit().putString(key,point).apply();book();
+      }).setNegativeButton("لغو",null).show();
+    }).setNegativeButton("بستن",null).show();
+  }
 }
