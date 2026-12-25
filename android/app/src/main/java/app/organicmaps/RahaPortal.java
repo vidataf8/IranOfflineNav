@@ -145,7 +145,7 @@ public final class RahaPortal extends Activity {
    int[] sequence=m==0?new int[]{193,h+74,788}:new int[]{193,h+74,187,m+74,194,788};
    new Thread(()->{
      try(java.util.zip.ZipInputStream z=new java.util.zip.ZipInputStream(getAssets().open("raha_clock.zip"))){
-       java.util.Map<Integer,byte[]> data=new java.util.HashMap<>();
+       java.util.Map<Integer,java.io.File> data=new java.util.HashMap<>();
        java.util.zip.ZipEntry entry;
        while((entry=z.getNextEntry())!=null){
          int id=Integer.parseInt(entry.getName());
@@ -153,7 +153,13 @@ public final class RahaPortal extends Activity {
            java.io.ByteArrayOutputStream buffer=new java.io.ByteArrayOutputStream();
            byte[] b=new byte[8192];int n;
            while((n=z.read(b))!=-1)buffer.write(b,0,n);
-           data.put(id,buffer.toByteArray());
+           java.io.File clip=new java.io.File(getCacheDir(),"clock07_"+id+".ogg");
+           synchronized(RahaPortal.class){
+             if(clip.length()!=buffer.size()){
+               try(java.io.FileOutputStream output=new java.io.FileOutputStream(clip)){buffer.writeTo(output);}
+             }
+           }
+           data.put(id,clip);
          }
        }
        runOnUiThread(()->nextClip(token,sequence,0,data));
@@ -164,20 +170,12 @@ public final class RahaPortal extends Activity {
    if(token!=clockGeneration)return;
    stopClock();Toast.makeText(this,"پخش ساعت با صدای رها انجام نشد",Toast.LENGTH_SHORT).show();
  }
- private void nextClip(int token,int[] seq,int pos,java.util.Map<Integer,byte[]> clips){
+ private void nextClip(int token,int[] seq,int pos,java.util.Map<Integer,java.io.File> clips){
    if(token!=clockGeneration||pos>=seq.length)return;
    try{
-     byte[] bytes=clips.get(seq[pos]);
+     java.io.File audioClip=clips.get(seq[pos]);
      android.media.MediaPlayer p=new android.media.MediaPlayer();clockPlayer=p;
-     p.setDataSource(new android.media.MediaDataSource(){
-       public int readAt(long offset,byte[] dest,int start,int size){
-         if(offset<0||offset>=bytes.length)return -1;
-         int count=Math.min(size,bytes.length-(int)offset);
-         System.arraycopy(bytes,(int)offset,dest,start,count);return count;
-       }
-       public long getSize(){return bytes.length;}
-       public void close(){}
-     });
+     p.setDataSource(audioClip.getAbsolutePath());
      p.setOnPreparedListener(v->{if(token==clockGeneration)v.start();});
      p.setOnErrorListener((v,w,x)->{clockError(token);return true;});
      p.setOnCompletionListener(v->{if(token==clockGeneration){clockPlayer=null;v.release();nextClip(token,seq,pos+1,clips);}});
