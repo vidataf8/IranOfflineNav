@@ -110,6 +110,24 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mSpeedLimit = topFrame.findViewById(R.id.nav_speed_limit);
     mCurrentSpeed = topFrame.findViewById(R.id.nav_current_speed);
 
+    boolean night07=activity.getSharedPreferences("raha_local",0).getBoolean("night07",
+        (activity.getResources().getConfiguration().uiMode & 48)==32);
+    float density07=activity.getResources().getDisplayMetrics().density;
+    for(View panel:new View[]{turnFrame,mStreetFrame,mNextNextTurnFrame}){
+      android.graphics.drawable.GradientDrawable background07 = new android.graphics.drawable.GradientDrawable();
+      background07.setColor(night07?0xf5101929:0xff0866ea);
+      background07.setCornerRadius(14*density07);
+      background07.setStroke(Math.max(1,(int)density07),night07?0xff314358:0xff1878f3);
+      panel.setBackground(background07);
+      panel.setElevation(4*density07);
+    }
+    mNextTurnImage.setColorFilter(android.graphics.Color.WHITE);
+    mNextNextTurnImage.setColorFilter(android.graphics.Color.WHITE);
+    mNextTurnDistance.setTextColor(android.graphics.Color.WHITE);
+    mNextTurnDistance.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+    mNextStreet.setTextColor(0xfff2f8ff);
+    mNextStreet.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+    mCircleExit.setTextColor(night07?0xff87dcff:0xff092950);
     UiUtils.showIf(mSpeedLimitEnabled, mSpeedLimit);
     View mTopbar = topFrame.findViewById(R.id.statutbar);
     ViewCompat.setOnApplyWindowInsetsListener(mTopbar, (v, windowInsets) -> {

@@ -2626,7 +2626,20 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private final ActivityResultLauncher<Intent> rahaLauncher =
       registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
         if (result.getResultCode() == Activity.RESULT_OK && !isFinishing())
-          new RahaHome(this).show();
+        {
+          Intent resultData=result.getData();
+          String key=resultData==null?null:resultData.getStringExtra("portal");
+          RahaHome tools=new RahaHome(this);
+          switch(key==null?"":key){
+            case "car" -> tools.vehicle();
+            case "fuel" -> tools.fuel();
+            case "park" -> tools.parking();
+            case "saved" -> rahaBookmarks();
+            case "settings" -> rahaSettings();
+            case "contact" -> rahaContact();
+            default -> tools.show();
+          }
+        }
       });
   private boolean rahaHomeShown;
   private void showRahaHome()

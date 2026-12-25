@@ -116,6 +116,10 @@ jobs:
                               deps=subprocess.check_output(['readelf','-d',tmp.name],text=True)
                               print(n,[x for x in deps.splitlines() if 'NEEDED' in x])
                               assert 'hwasan' not in deps.lower()
+                  import io
+                  clock=zipfile.ZipFile(io.BytesIO(apk.read("assets/raha_clock.zip")))
+                  for number in [*range(74,134),187,193,194,788]:
+                      assert clock.read(str(number)).startswith(b'OggS')
                   bank=b"".join(apk.read(f"assets/raha_nav_parts/part{i:04d}") for i in range(306))
                   assert hashlib.sha256(bank).hexdigest()=="583cd191b8a0a4d1e28544d8b75e35d1abdd9aec11f47141a71fd8ba42bd4173"
           PY

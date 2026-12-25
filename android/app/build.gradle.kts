@@ -222,7 +222,7 @@ android {
         val taskName = getGradle().startParameter.taskRequests.toString().lowercase(Locale.getDefault())
 
         debug {
-            applicationIdSuffix = ".debug.alpha06" // Allows installing debug and release builds together.
+            applicationIdSuffix = ".debug.alpha07" // Allows installing debug and release builds together.
             versionNameSuffix = "-debug"
             signingConfig = signingConfigs["debug"]
             resValue("string", "app_name", "$appName Debug")

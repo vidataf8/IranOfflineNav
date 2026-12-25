@@ -22,22 +22,33 @@ public final class RahaPortal extends Activity {
    TextView v=new TextView(this);v.setText(t);v.setTextSize(size);v.setTextColor(color);v.setGravity(Gravity.CENTER);
    if(bold)v.setTypeface(Typeface.DEFAULT_BOLD);return v;
  }
- private void tile(LinearLayout row,int glyph,String title,String caption,Runnable click){
-   LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
-   box.setGravity(Gravity.CENTER);box.setBackground(bg(glyph==0?teal:Color.WHITE,20));
-   box.setElevation(dp(2));box.setPadding(dp(6),dp(16),dp(6),dp(16));
-   box.setMinimumHeight(dp(glyph==0?110:138));
-   box.setClickable(true);box.setFocusable(true);
-   android.util.TypedValue val=new android.util.TypedValue();
-   if(getTheme().resolveAttribute(android.R.attr.selectableItemBackground,val,true)&&android.os.Build.VERSION.SDK_INT>=23)
-     box.setForeground(getDrawable(val.resourceId));
+ private boolean dark;
+ private int ink,accent,card;
+ private void tile(LinearLayout row,String path,String title,Runnable click){
+   LinearLayout box=new LinearLayout(this);
+   box.setOrientation(LinearLayout.VERTICAL);box.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+   GradientDrawable back=bg(card,16);
+   back.setStroke(dp(1),dark?0xff354258:0xffd5dde6);
+   box.setBackground(back);box.setElevation(dp(2));box.setPadding(dp(14),dp(10),dp(14),dp(10));
+   box.setMinimumHeight(dp(99));box.setFocusable(true);
    box.setOnClickListener(v->click.run());
-   int[] icons={android.R.drawable.ic_menu_directions,android.R.drawable.ic_menu_mapmode,android.R.drawable.ic_lock_silent_mode_off,android.R.drawable.ic_menu_call,android.R.drawable.ic_dialog_email,android.R.drawable.ic_menu_recent_history,android.R.drawable.ic_menu_help,android.R.drawable.ic_menu_preferences,android.R.drawable.ic_menu_info_details};
-   ImageView icon=new ImageView(this);icon.setImageResource(icons[glyph]);icon.setColorFilter(glyph==0?Color.WHITE:teal);
-   box.addView(icon,dp(34),dp(34));
-   box.addView(label(title,18,glyph==0?Color.WHITE:navy,true));
-   box.addView(label(caption,14,glyph==0?0xffd6fffa:0xff446079,false));
-   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(6),dp(6),dp(6),dp(6));row.addView(box,lp);
+   int tone=dark?0xff3085ff:(row.getChildCount()==0?0xff0566dc:0xff09846a);
+   View icon=new View(this){
+     final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+     final Path shape=androidx.core.graphics.PathParser.createPathFromPathData(path);
+     @Override protected void onDraw(Canvas c){
+       c.scale(getWidth()/24f,getHeight()/24f);paint.setColor(tone);
+       paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.85f);paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);c.drawPath(shape,paint);
+     }
+   };
+   box.addView(icon,dp(28),dp(28));
+   TextView text=label(title,15,ink,true);text.setGravity(Gravity.START);text.setPadding(0,dp(10),0,0);box.addView(text,-1,-2);
+   box.setOnTouchListener((v,e)->{boolean down=e.getActionMasked()==MotionEvent.ACTION_DOWN;back.setStroke(dp(down?2:1),down?accent:dark?0xff354258:0xffd5dde6);return false;});
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(5),dp(5),dp(5),dp(5));row.addView(box,lp);
+ }
+ private void action(String key){setResult(RESULT_OK,new Intent().putExtra("portal",key));finish();}
+ private void communication(){
+   new AlertDialog.Builder(this).setTitle("تماس و پیامک هوشمند").setItems(new String[]{"تماس صوتی","پیامک صوتی"},(d,i)->contact(i==1)).setNegativeButton("بازگشت",null).show();
  }
  private LinearLayout row(LinearLayout wrap){
    LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER);wrap.addView(r,-1,-2);return r;
@@ -45,25 +56,39 @@ public final class RahaPortal extends Activity {
  @Override protected void onCreate(Bundle b){
    super.onCreate(b);if(getActionBar()!=null)getActionBar().hide();
    if(!MwmApplication.from(this).getOrganicMaps().arePlatformAndCoreInitialized()){finish();return;}
-   ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xffeff5f8);
+   ScrollView scroll=new ScrollView(this);SharedPreferences pref=getSharedPreferences("raha_local",0);
+   dark=pref.getBoolean("night07",(getResources().getConfiguration().uiMode&48)==32);
+   ink=dark?0xfff5f7ff:0xff10243b;accent=dark?0xff4094ff:0xff0465df;card=dark?0xff151f32:Color.WHITE;
+   int canvas=dark?0xff0b1120:0xfff3f6fa;scroll.setBackgroundColor(canvas);
+   getWindow().setStatusBarColor(dark?canvas:0xff18344f);getWindow().setNavigationBarColor(canvas);
    if(android.os.Build.VERSION.SDK_INT>=30) scroll.setOnApplyWindowInsetsListener((v,in)->{android.graphics.Insets x=in.getInsets(WindowInsets.Type.systemBars());v.setPadding(x.left,x.top,x.right,x.bottom);return in;});
    scroll.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
    LinearLayout wrap=new LinearLayout(this);wrap.setOrientation(LinearLayout.VERTICAL);
    wrap.setPadding(dp(12),dp(24),dp(12),dp(26));scroll.addView(wrap);
-   wrap.addView(label("رها مسیر",30,navy,true));wrap.addView(label("مسیریاب آفلاین ایران",16,teal,false));
+   LinearLayout top=row(wrap);
+   TextView heading=label("رها مسیر",23,ink,true);heading.setGravity(Gravity.START);heading.setPadding(dp(9),0,dp(9),0);
+   top.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+   TextView mode=label(dark?"حالت روز":"حالت شب",14,accent,true);mode.setBackground(bg(card,20));mode.setOnClickListener(v->{pref.edit().putBoolean("night07",!dark).apply();recreate();});top.addView(mode,dp(95),dp(46));
+   TextView open=label("ورود به نقشه و مسیریابی",18,Color.WHITE,true);open.setBackground(bg(0xff0666e4,16));open.setOnClickListener(v->map());
+   LinearLayout.LayoutParams banner=new LinearLayout.LayoutParams(-1,dp(58));banner.setMargins(dp(5),dp(14),dp(5),dp(8));wrap.addView(open,banner);
    LinearLayout r=row(wrap);
-   tile(r,0,"ورود به نقشه","جست‌وجو و مسیریابی",this::map);
+   tile(r,"M3 4L8 3L10 8L7 10Q9 15 14 17L16 14L21 16L20 21Q5 20 3 4 M14 3Q21 3 21 10 M14 7Q17 7 17 10","تماس و پیامک هوشمند",this::communication);
+   tile(r,"M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22Z M9 2V19 M15 5V22","نقشه‌های آفلاین",this::maps);
    r=row(wrap);
-   tile(r,1,"نقشه‌های ایران","دانلود و مدیریت مناطق",this::maps);
-   tile(r,2,"صدای رها","آزمایش راهنمای مسیر",this::voice);
+   tile(r,"M9 5A3 3 0 0 1 15 5V11A3 3 0 0 1 9 11Z M5 10A7 7 0 0 0 19 10 M12 17V22 M9 22H15","صدای راهنمای رها",this::voice);
+   tile(r,"M3 17V11L6 4H18L21 11V17Z M3 11H21 M6 14H8 M16 14H18 M5 17V20 M19 17V20","مدیریت خودرو",()->action("car"));
    r=row(wrap);
-   tile(r,3,"تماس صوتی","نام یا شماره",()->contact(false));
-   tile(r,4,"پیامک صوتی","دیکته و بازبینی",()->contact(true));
+   tile(r,"M3 21V3H14V21 M2 21H15 M4 10H14 M14 13Q18 11 18 16V18Q21 21 21 17V8L18 4 M21 9H19V6","محاسبه هزینه سفر",()->action("fuel"));
+   tile(r,"M7 21V3H14A6 6 0 0 1 14 15H7","محل پارک خودرو",()->action("park"));
    r=row(wrap);
-   tile(r,5,"اعلام ساعت","شنیدن ساعت گوشی",this::clock);
-   tile(r,6,"امکانات و راهنما","آموزش متنی و صوتی",this::guide);
+   tile(r,"M12 2A10 10 0 1 1 11.99 2 M12 6V12L16 15","اعلام ساعت",this::clock);
+   tile(r,"M4 4H20V21H4Z M8 9H16 M8 13H16 M8 17H13","راهنمای صوتی",this::guide);
    r=row(wrap);
-   tile(r,7,"ابزارها و تنظیمات","خودرو، پارکینگ، علاقه‌مندی‌ها و تنظیمات",this::more);
+   tile(r,"M4 3H20V22L12 16L4 22Z","مکان‌های دلخواه",()->action("saved"));
+   tile(r,"M4 5H20 M4 12H20 M4 19H20 M8 3V7 M16 10V14 M10 17V21","تنظیمات مسیریاب",()->action("settings"));
+   r=row(wrap);
+   tile(r,"M5 12H19 M12 5V19","ابزارهای بیشتر",this::more);
+   tile(r,"M4 4H20V16H12L6 21V16H4Z M8 9H16","تماس با ما",()->action("contact"));
    setContentView(scroll);
    if(b==null && getIntent().getBooleanExtra("guide",false))guide();
  }
@@ -79,7 +104,7 @@ public final class RahaPortal extends Activity {
    }else if(ready){if(!s.isEmpty())speech.speak(s,TextToSpeech.QUEUE_FLUSH,null,"raha_help");}
    else Toast.makeText(this,"صدای فارسی گوشی آماده نیست.",Toast.LENGTH_LONG).show();
  }
- @Override protected void onStop(){if(speech!=null)speech.stop();super.onStop();}
+ @Override protected void onStop(){stopClock();if(speech!=null)speech.stop();super.onStop();}
  @Override protected void onDestroy(){if(speech!=null){speech.shutdown();speech=null;}super.onDestroy();}
  private void info(String title,String content){
   AlertDialog dlg=new AlertDialog.Builder(this).setTitle(title).setMessage(content).setPositiveButton("بستن",null)
@@ -97,7 +122,7 @@ public final class RahaPortal extends Activity {
     "بعد از دانلود نقشه‌ها، اینترنت همراه و وای‌فای را خاموش کنید. مکان گوشی روشن بماند. مقصد تازه‌ای در منطقهٔ دانلودشده انتخاب کنید. اگر مسیری پیدا نشد، کامل بودن نقشه‌های بین راه و دسترسی به موقعیت را بررسی کنید.",
     "ابتدا از صفحهٔ اصلی صدای رها را آزمایش کنید. بلندی صدای رسانه و اتصال بلوتوث را بررسی کنید. هنگام مسیریابی، علامت بلندگو نباید بی‌صدا باشد. فرمان گردش هنگام نزدیک شدن به مانور پخش می‌شود. انتخاب مقصد به تنهایی تست پخش فرمان نیست.",
     "تماس صوتی یا پیامک صوتی را انتخاب کنید. نام مخاطب را دقیقاً مانند دفترچه تلفن بگویید یا شماره را وارد کنید. برای پیامک، متن را جداگانه بگویید. نام، شماره و متن را بررسی و سپس در برنامهٔ گوشی تأیید کنید. گفتار فارسی ممکن است به اینترنت نیاز داشته باشد.",
-    "برای شنیدن ساعت با صدای فارسی سیستم، اعلام ساعت را بزنید. ساعت و دقیقه از زمان محلی گوشی خوانده می‌شوند. برای خواندن متن راهنما، خروجی گفتار فارسی گوشی را فعال کنید.",
+    "برای شنیدن ساعت با صدای ضبط‌شدهٔ رها، اعلام ساعت را بزنید. ساعت و دقیقه از زمان محلی گوشی خوانده می‌شوند. برای خواندن متن راهنما، خروجی گفتار فارسی گوشی را فعال کنید.",
     "اگر برنامه بسته شد، مدل گوشی، نسخهٔ اندروید، نسخهٔ برنامه و آخرین کاری را که انجام دادید ثبت کنید. در صورت سکوت، نتیجهٔ آزمایش صدا و نام محدودهٔ نقشه را هم یادداشت کنید. هنگام رانندگی با گوشی کار نکنید."
    };
    new AlertDialog.Builder(this).setTitle("امکانات و راهنمای صوتی").setItems(subjects,(d,i)->info(subjects[i],details[i])).setNegativeButton("بازگشت",null).show();
@@ -107,12 +132,64 @@ public final class RahaPortal extends Activity {
   String[] tens={"","","بیست","سی","چهل","پنجاه"};
   return n<20?ones[n]:tens[n/10]+(n%10==0?"":" و "+ones[n%10]);
  }
+  private android.media.MediaPlayer clockPlayer;
+ private int clockGeneration;
+ private void stopClock(){
+   clockGeneration++;
+   if(clockPlayer!=null){clockPlayer.release();clockPlayer=null;}
+ }
+ private void playTime(int h,int m){
+   stopClock();
+   if(speech!=null)speech.stop();
+   int token=clockGeneration;
+   int[] sequence=m==0?new int[]{193,h+74,788}:new int[]{193,h+74,187,m+74,194,788};
+   new Thread(()->{
+     try(java.util.zip.ZipInputStream z=new java.util.zip.ZipInputStream(getAssets().open("raha_clock.zip"))){
+       java.util.Map<Integer,byte[]> data=new java.util.HashMap<>();
+       java.util.zip.ZipEntry entry;
+       while((entry=z.getNextEntry())!=null){
+         int id=Integer.parseInt(entry.getName());
+         for(int wanted:sequence)if(id==wanted&&!data.containsKey(id)){
+           java.io.ByteArrayOutputStream buffer=new java.io.ByteArrayOutputStream();
+           byte[] b=new byte[8192];int n;
+           while((n=z.read(b))!=-1)buffer.write(b,0,n);
+           data.put(id,buffer.toByteArray());
+         }
+       }
+       runOnUiThread(()->nextClip(token,sequence,0,data));
+     }catch(Exception ex){runOnUiThread(()->clockError(token));}
+   },"raha-clock").start();
+ }
+ private void clockError(int token){
+   if(token!=clockGeneration)return;
+   stopClock();Toast.makeText(this,"پخش ساعت با صدای رها انجام نشد",Toast.LENGTH_SHORT).show();
+ }
+ private void nextClip(int token,int[] seq,int pos,java.util.Map<Integer,byte[]> clips){
+   if(token!=clockGeneration||pos>=seq.length)return;
+   try{
+     byte[] bytes=clips.get(seq[pos]);
+     android.media.MediaPlayer p=new android.media.MediaPlayer();clockPlayer=p;
+     p.setDataSource(new android.media.MediaDataSource(){
+       public int readAt(long offset,byte[] dest,int start,int size){
+         if(offset<0||offset>=bytes.length)return -1;
+         int count=Math.min(size,bytes.length-(int)offset);
+         System.arraycopy(bytes,(int)offset,dest,start,count);return count;
+       }
+       public long getSize(){return bytes.length;}
+       public void close(){}
+     });
+     p.setOnPreparedListener(v->{if(token==clockGeneration)v.start();});
+     p.setOnErrorListener((v,w,x)->{clockError(token);return true;});
+     p.setOnCompletionListener(v->{if(token==clockGeneration){clockPlayer=null;v.release();nextClip(token,seq,pos+1,clips);}});
+     p.prepareAsync();
+   }catch(Exception ex){clockError(token);}
+ }
  private void clock(){
    java.util.Calendar c=java.util.Calendar.getInstance();
    int h=c.get(java.util.Calendar.HOUR_OF_DAY),m=c.get(java.util.Calendar.MINUTE);
    String t="ساعت "+number(h)+(m==0?"":" و "+number(m)+" دقیقه")+" است";
    Toast.makeText(this,t,Toast.LENGTH_LONG).show();
-   say(t);
+   playTime(h,m);
  }
  private void map(){finish();}
  private void more(){setResult(RESULT_OK);finish();}
