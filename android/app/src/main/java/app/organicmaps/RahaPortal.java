@@ -100,6 +100,11 @@ public final class RahaPortal extends Activity {
    TextView txt=label("جست‌وجوی متنی",15,ink,true);txt.setBackground(bg(card,14));txt.setOnClickListener(v->typed(""));
    mic.setText("جست‌وجوی صوتی گوگل");mic.setTextSize(14);
    for(TextView t:new TextView[]{txt,mic}){LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(56),1);params.setMargins(dp(5),dp(4),dp(5),dp(6));searches.addView(t,params);}
+   TextView sos=label("امداد جاده‌ای و شماره‌های ضروری",16,dark?0xffff9999:0xffac1525,true);
+   sos.setBackground(bg(dark?0xff391920:0xffffe8eb,14));
+   sos.setOnClickListener(v->roadHelp());
+   LinearLayout.LayoutParams helpParams=new LinearLayout.LayoutParams(-1,dp(52));
+   helpParams.setMargins(dp(5),dp(5),dp(5),dp(6));wrap.addView(sos,helpParams);
    LinearLayout r=row(wrap);
    tile(r,"M4 3H20V21H4Z M2 7H6 M2 12H6 M2 17H6 M10 8H16 M10 13H16","دفترچهٔ مکان‌ها",()->action("book"));
    tile(r,"M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22Z M9 2V19 M15 5V22","دانلود نقشه",this::maps);
@@ -146,9 +151,50 @@ public final class RahaPortal extends Activity {
   dlg.getButton(-3).setOnClickListener(v->say(content));
   dlg.getButton(-2).setOnClickListener(v->{pending="";if(speech!=null)speech.stop();});
  }
+ private void roadHelp(){
+   String[][] contacts={
+     {"هلال احمر • امداد و نجات","112"},
+     {"اورژانس پزشکی","115"},
+     {"پلیس","110"},
+     {"آتش‌نشانی","125"},
+     {"وضعیت راه‌ها و ترافیک","141"},
+     {"امداد خودرو ایران","096440"},
+     {"امداد خودرو سایپا","096550"}
+   };
+   ScrollView sc=new ScrollView(this);sc.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+   LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+   list.setPadding(dp(12),dp(10),dp(12),dp(12));sc.addView(list);
+   sc.setBackgroundColor(dark?0xff0b1120:0xfff3f6fa);
+   list.addView(label("با انتخاب هر شماره، شماره‌گیر گوشی باز می‌شود. برای تماس دکمهٔ تماس گوشی را بزنید.",14,ink,false));
+   for(int j=0;j<contacts.length;j++){
+     if(j==0||j==4){
+       TextView group=label(j==0?"خدمات اضطراری":"راه و خودرو",16,accent,true);
+       group.setPadding(0,dp(12),0,dp(6));list.addView(group);
+     }
+     String name=contacts[j][0],number=contacts[j][1];
+     StringBuilder digits=new StringBuilder();
+     for(char digit:number.toCharArray())digits.append((char)('۰'+(digit-'0')));
+     LinearLayout line=row(list);line.setBackground(bg(card,12));line.setMinimumHeight(dp(58));
+     line.setPadding(dp(10),dp(6),dp(10),dp(6));
+     ((LinearLayout.LayoutParams)line.getLayoutParams()).bottomMargin=dp(6);
+     TextView title=label(name,15,ink,true);title.setGravity(Gravity.START);
+     line.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+     TextView phone=label(digits.toString(),21,j<4?(dark?0xffff9999:0xffac1525):accent,true);
+     phone.setTextDirection(View.TEXT_DIRECTION_LTR);line.addView(phone);
+     line.setFocusable(true);line.setContentDescription(name+"، "+digits+"، باز کردن شماره‌گیر");
+     line.setOnClickListener(v->{
+       try{startActivity(new Intent(Intent.ACTION_DIAL,android.net.Uri.fromParts("tel",number,null)));}
+       catch(ActivityNotFoundException|SecurityException e){
+         Toast.makeText(this,"شماره‌گیر در دسترس نیست. شماره را دستی وارد کنید.",Toast.LENGTH_LONG).show();
+       }
+     });
+   }
+   new AlertDialog.Builder(this).setTitle("امداد جاده‌ای و شماره‌های ضروری").setView(sc).setNegativeButton("بستن",null).show();
+ }
  private void guide(){
-   String[] subjects={"دانلود نقشه","شروع مسیریابی آفلاین","جست‌وجوی متنی و صوتی","دفترچهٔ مکان‌ها","مکان‌های منتخب","مکان‌های ضروری","صدای مسیر و ساعت","سرویس خودرو","مصرف و هزینهٔ سوخت","نمایش روی شیشه","تنظیمات و ظاهر","تماس با ما و رفع اشکال"};
+   String[] subjects={"امداد جاده‌ای و شماره‌های ضروری","دانلود نقشه","شروع مسیریابی آفلاین","جست‌وجوی متنی و صوتی","دفترچهٔ مکان‌ها","مکان‌های منتخب","مکان‌های ضروری","صدای مسیر و ساعت","سرویس خودرو","مصرف و هزینهٔ سوخت","نمایش روی شیشه","تنظیمات و ظاهر","تماس با ما و رفع اشکال"};
    String[] details={
+    "شماره‌ها بدون اینترنت نمایش داده می‌شوند. برای امداد و نجات هلال احمر و برای مصدوم اورژانس پزشکی را انتخاب کنید. برای خرابی خودرو از بخش راه و خودرو استفاده کنید. تماس از شماره‌گیر گوشی با تأیید خودتان انجام می‌شود و به شبکهٔ تلفن نیاز دارد. موقعیت شما از این صفحه ارسال نمی‌شود.",
     "قبل از سفر با اینترنت گزینهٔ دانلود کامل ایران را بزنید. هر سه بخش با هم به صف می‌روند. در مدیریت دانلودها پایان دریافت را بررسی کنید. نقشهٔ پایهٔ جهان برای مرور است. برای جزئیات و مسیریابی خارج از ایران، نقشهٔ مقصد و کشورهای بین راه را هم از فهرست جهان بگیرید.",
     "موقعیت دقیق را فعال کنید و در نقشه روی مقصد نگه دارید. شروع مسیریابی، نوع خودرو و سپس شروع را انتخاب کنید. برای آزمایش، پس از دریافت نقشه‌ها اینترنت را قطع کنید و یک مسیر تازه بسازید. موقعیت گوشی روشن بماند.",
     "در خانه نام مقصد را تایپ کنید یا با اینترنت دکمهٔ گفتار گوگل را بزنید. صدا ممکن است برای گوگل ارسال شود. در نبود برنامهٔ گوگل از متن استفاده کنید. نتیجه را روی نقشه بررسی کنید.",
