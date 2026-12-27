@@ -103,7 +103,7 @@ android {
     compileSdk = providers.gradleProperty("propCompileSdkVersion").get().toInt()
 
     defaultConfig {
-        versionCode = maxOf(26122508, rootProject.ext.get("versionCode") as Int)
+        versionCode = maxOf(26122602, rootProject.ext.get("versionCode") as Int)
         versionName = rootProject.ext.get("versionName") as String
         applicationId = appId
         minSdk = providers.gradleProperty("propMinSdkVersion").get().toInt()
@@ -139,7 +139,7 @@ android {
         create("fdroid") {
             dimension = "default"
             // Dedicated application id for Raha Masir
-            versionName = "1.0.1"
+            versionName = "1.1.0"
             buildConfigField("String", "SUPPORT_MAIL", "\"fdroid@comaps.app\"")
         }
 

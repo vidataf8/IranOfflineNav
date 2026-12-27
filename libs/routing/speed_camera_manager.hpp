@@ -81,6 +81,7 @@ public:
   void GenerateNotifications(std::vector<std::string> & notifications);
   /// \brief |ShouldPlayBeepSignal| about |Interval::BeepSignalZone|.
   bool ShouldPlayBeepSignal();
+  int TakeRahaCameraAlert();
 
   void ResetNotifications();
   void Reset();
@@ -160,6 +161,7 @@ private:
 
   // Flag of doing sound notification about camera on a way.
   bool m_makeBeepSignal;
+  bool m_rahaAlerted = false;
   bool m_makeVoiceSignal;
 
   // Flag if we exceed speed limit now.

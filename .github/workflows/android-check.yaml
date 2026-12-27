@@ -108,9 +108,10 @@ jobs:
           bank=zipfile.ZipFile(io.BytesIO(raw))
           target=root/"raha_route"
           target.mkdir(exist_ok=True)
-          for i in [*range(1,12),13,17,18,39,40,*range(262,268),504,505]:
+          for i in [*range(1,12),13,17,18,*range(32,44),*range(262,268),504,505,558]:
               (target/f"{i}.wav").write_bytes(bank.read(f"{i}.wav"))
           shutil.rmtree(parts)
+          pathlib.Path("android/app/src/main/assets/raha_clock.zip").unlink(missing_ok=True)
           PY
       - name: Compile ${{ matrix.flavor }}
         shell: bash
@@ -144,10 +145,8 @@ jobs:
                               print(n,[x for x in deps.splitlines() if 'NEEDED' in x])
                               assert 'hwasan' not in deps.lower()
                   import io
-                  clock=zipfile.ZipFile(io.BytesIO(apk.read("assets/raha_clock.zip")))
-                  for number in [*range(74,134),187,193,194,788]:
-                      assert clock.read(str(number)).startswith(b'OggS')
-                  assert sum(n.startswith("assets/raha_route/") for n in apk.namelist())==24
+                  assert "assets/raha_clock.zip" not in apk.namelist()
+                  assert sum(n.startswith("assets/raha_route/") for n in apk.namelist())==35
           PY
 
       - name: Upload ${{ matrix.flavor }} apk

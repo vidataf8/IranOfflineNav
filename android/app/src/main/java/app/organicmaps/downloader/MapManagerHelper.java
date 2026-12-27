@@ -26,7 +26,7 @@ public class MapManagerHelper
     {
       case CountryItem.ERROR_NO_INTERNET -> R.string.common_check_internet_connection_dialog;
       case CountryItem.ERROR_OOM -> R.string.downloader_no_space_title;
-      default -> throw new IllegalArgumentException("Given error can not be displayed: " + errorCode);
+      default -> R.string.country_status_download_failed;
     };
   }
 
@@ -70,13 +70,32 @@ public class MapManagerHelper
     sCurrentErrorDialog = new WeakReference<>(dlg);
   }
 
+  public static long mapSpace(){
+    try{
+      String path=app.organicmaps.sdk.Framework.nativeGetWritableDir();
+      if(TextUtils.isEmpty(path))return -1L;
+      java.io.File dir=new java.io.File(path);
+      if(!dir.isDirectory()||!dir.canWrite())return -1L;
+      return new android.os.StatFs(path).getAvailableBytes();
+    }catch(RuntimeException e){return -1L;}
+  }
+
+  public static boolean verifiedSpace(long bytes){
+    if(bytes<=0||mapSpace()-10485760L<bytes)return false;
+    try{
+      java.io.File test=java.io.File.createTempFile("raha-check", ".tmp",new java.io.File(app.organicmaps.sdk.Framework.nativeGetWritableDir()));
+      try(java.io.FileOutputStream out=new java.io.FileOutputStream(test)){out.write(1);out.getFD().sync();}
+      finally{if(!test.delete())test.deleteOnExit();}
+      return true;
+    }catch(java.io.IOException|RuntimeException e){return false;}
+  }
   private static void notifyNoSpaceInternal(Activity activity)
   {
+    long bytes=mapSpace();
     new MaterialAlertDialogBuilder(activity)
-        .setTitle(R.string.downloader_no_space_title)
-        .setMessage(R.string.downloader_no_space_message)
-        .setPositiveButton(android.R.string.ok, null)
-        .show();
+        .setTitle("بررسی محل ذخیرهٔ نقشه")
+        .setMessage((bytes<0?"دسترسی نوشتن در پوشهٔ نقشه تأیید نشد.":String.format(new java.util.Locale("fa"),"فضای قابل استفاده در محل نقشه %.0f مگابایت است.",bytes/1048576.0))+"\nمحل ذخیره را در تنظیمات بررسی کنید. اگر فضا کافی است، از دانلود نقشه یک بخش را دوباره امتحان کنید.")
+        .setPositiveButton(android.R.string.ok, null).show();
   }
 
   /**
@@ -84,7 +103,7 @@ public class MapManagerHelper
    */
   private static boolean notifyNoSpaceToUpdate(Activity activity, String root)
   {
-    if (MapManager.nativeHasSpaceToUpdate(root))
+    if (MapManager.nativeHasSpaceToUpdate(root) || verifiedSpace(CountryItem.fill(root).totalSize))
       return false;
 
     notifyNoSpaceInternal(activity);
@@ -96,7 +115,7 @@ public class MapManagerHelper
    */
   private static boolean notifyNoSpace(Activity activity, String root)
   {
-    if (MapManager.nativeHasSpaceToDownloadCountry(root))
+    if (MapManager.nativeHasSpaceToDownloadCountry(root) || verifiedSpace(CountryItem.fill(root).totalSize))
       return false;
 
     notifyNoSpaceInternal(activity);
@@ -108,7 +127,7 @@ public class MapManagerHelper
    */
   private static boolean notifyNoSpace(Activity activity, long size)
   {
-    if (MapManager.nativeHasSpaceToDownloadAmount(size))
+    if (MapManager.nativeHasSpaceToDownloadAmount(size) || verifiedSpace(size))
       return false;
 
     notifyNoSpaceInternal(activity);

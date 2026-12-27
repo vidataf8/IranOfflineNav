@@ -129,8 +129,22 @@ bool SpeedCameraManager::ShouldPlayBeepSignal()
   return false;
 }
 
+int SpeedCameraManager::TakeRahaCameraAlert()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  auto route = m_route.lock();
+  if (!Enable() || !route || m_rahaAlerted || !m_closestCamera.IsValid())
+    return -1;
+  double const metres = m_closestCamera.m_distFromBeginMeters - route->GetCurrentDistanceFromBeginMeters();
+  if (!(metres > 0.0 && metres <= 400.0))
+    return -1;
+  m_rahaAlerted = true;
+  return static_cast<int>(metres);
+}
+
 void SpeedCameraManager::ResetNotifications()
 {
+  m_rahaAlerted = false;
   m_makeVoiceSignal = false;
   m_makeBeepSignal = false;
   m_speedLimitExceeded = false;

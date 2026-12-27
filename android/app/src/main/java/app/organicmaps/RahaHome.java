@@ -96,4 +96,41 @@ final class RahaHome {
       }).setNegativeButton("لغو",null).show();
     }).setNegativeButton("بستن",null).show();
   }
+
+  void trip(){
+    new MaterialAlertDialogBuilder(a).setTitle("ابزارهای سفر").setItems(new String[]{"برنامه و یادداشت سفر","ضبط مسیر روی نقشه","مسیرها و مکان‌های ذخیره‌شده","ارسال موقعیت","محل پارک خودرو","محاسبهٔ سوخت"},(d,i)->{
+      switch(i){
+        case 0 -> plan();
+        case 1 -> a.rahaTracks();
+        case 2 -> a.rahaBookmarks();
+        case 3 -> sendPosition();
+        case 4 -> parking();
+        case 5 -> fuel();
+      }
+    }).setNegativeButton("بستن",null).show();
+  }
+  void plan(){
+    LinearLayout l=form();
+    EditText to=field(l,"مقصد یا نام دفترچه",prefs.getString("tripTo",""),1);
+    EditText stops=field(l,"توقف‌ها و برنامهٔ سفر",prefs.getString("tripNote",""),131073);
+    Runnable save=()->prefs.edit().putString("tripTo",text(to)).putString("tripNote",text(stops)).apply();
+    new MaterialAlertDialogBuilder(a).setTitle("برنامهٔ سفر").setView(l).setPositiveButton("ذخیره",(d,i)->save.run())
+      .setNeutralButton("جست‌وجوی مقصد",(d,i)->{save.run();if(!text(to).isEmpty())lookup(text(to));}).setNegativeButton("بستن",null).show();
+  }
+  void sendPosition(){
+    android.location.Location loc=a.rahaLocation();
+    if(loc==null||Math.abs(android.os.SystemClock.elapsedRealtimeNanos()-loc.getElapsedRealtimeNanos())>60000000000L){
+      info("موقعیت تازه در دسترس نیست","مکان دقیق را روشن کنید، در نقشه مکان من را بزنید و پس از مشخص شدن موقعیت دوباره تلاش کنید.");return;
+    }
+    String xy=String.format(Locale.US,"%.6f,%.6f",loc.getLatitude(),loc.getLongitude());
+    String bodyText="موقعیت من در رها مسیر\n"+xy+"\nhttps://maps.google.com/?q="+xy;
+    new MaterialAlertDialogBuilder(a).setTitle("اشتراک موقعیت فعلی").setMessage(bodyText+"\n\nاین موقعیت ثابت است. گیرنده را در برنامهٔ مقصد انتخاب کنید.")
+      .setPositiveButton("پیامک",(d,i)->{
+        try{a.startActivity(new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:")).putExtra("sms_body",bodyText));}
+        catch(android.content.ActivityNotFoundException|SecurityException ex){info("پیامک در دسترس نیست","از اشتراک با سایر برنامه‌ها استفاده کنید.");}
+      }).setNeutralButton("سایر برنامه‌ها",(d,i)->{
+        try{a.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,bodyText),"ارسال موقعیت"));}
+        catch(android.content.ActivityNotFoundException|SecurityException ex){info("ارسال انجام نشد","برنامه‌ای برای اشتراک پیدا نشد.");}
+      }).setNegativeButton("لغو",null).show();
+  }
 }

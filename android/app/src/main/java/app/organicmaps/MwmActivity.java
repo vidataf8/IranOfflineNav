@@ -2629,6 +2629,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
           switch(key==null?"":key){
             case "hud" -> RahaHud.show(this);
             case "book" -> tools.book();
+            case "trip" -> tools.trip();
+            case "share" -> tools.sendPosition();
             case "search" -> tools.lookup(resultData.getStringExtra("destination"));
             case "car" -> tools.vehicle();
             case "fuel" -> tools.fuel();

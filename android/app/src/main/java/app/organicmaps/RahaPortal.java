@@ -5,16 +5,14 @@ import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.speech.tts.TextToSpeech;
+import app.organicmaps.downloader.MapManagerHelper;
 import android.view.*;
 import java.util.ArrayList;
 import android.widget.*;
 import java.util.Locale;
 
 public final class RahaPortal extends Activity {
- private TextToSpeech speech;
- private boolean ready;
- private String pending;
+
  private final int navy=0xff12354b,teal=0xff00776e;
  private int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
  private GradientDrawable bg(int color,int r){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(r));return g;}
@@ -109,14 +107,14 @@ public final class RahaPortal extends Activity {
    tile(r,"M4 3H20V21H4Z M2 7H6 M2 12H6 M2 17H6 M10 8H16 M10 13H16","دفترچهٔ مکان‌ها",()->action("book"));
    tile(r,"M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22Z M9 2V19 M15 5V22","دانلود نقشه",this::maps);
    r=row(wrap);
-   tile(r,"M9 5A3 3 0 0 1 15 5V11A3 3 0 0 1 9 11Z M5 10A7 7 0 0 0 19 10 M12 17V22 M9 22H15","صدای راهنمای رها",this::voice);
+   tile(r,"M2 8H22V20H2Z M8 8V4H16V8 M6 8V20 M18 8V20","ابزارهای سفر",()->action("trip"));
    tile(r,"M3 17V11L6 4H18L21 11V17Z M3 11H21 M6 14H8 M16 14H18 M5 17V20 M19 17V20","سرویس خودرو",()->action("car"));
    r=row(wrap);
    tile(r,"M3 21V3H14V21 M2 21H15 M4 10H14 M14 13Q18 11 18 16V18Q21 21 21 17V8L18 4 M21 9H19V6","مصرف و هزینهٔ سوخت",()->action("fuel"));
    tile(r,"M3 4H21L23 17H1Z M12 15V7L8 11 M12 7L16 11","نمایش روی شیشه",()->action("hud"));
    r=row(wrap);
-   tile(r,"M12 2A10 10 0 1 1 11.99 2 M12 6V12L16 15","اعلام ساعت",this::clock);
-   tile(r,"M4 4H20V21H4Z M8 9H16 M8 13H16 M8 17H13","راهنمای صوتی",this::guide);
+   tile(r,"M12 22Q4 14 4 9A8 8 0 1 1 20 9Q20 14 12 22 M12 6A3 3 0 1 1 11.99 6","ارسال موقعیت",()->action("share"));
+   tile(r,"M4 4H20V21H4Z M8 9H16 M8 13H16 M8 17H13","راهنمای برنامه",this::guide);
    r=row(wrap);
    tile(r,"M4 3H20V22L12 16L4 22Z","مکان‌های منتخب",()->action("saved"));
    tile(r,"M4 5H20 M4 12H20 M4 19H20 M8 3V7 M16 10V14 M10 17V21","تنظیمات مسیریاب",()->action("settings"));
@@ -130,26 +128,8 @@ public final class RahaPortal extends Activity {
    if(b==null && getIntent().getBooleanExtra("guide",false))guide();
  }
 
- private void say(String s){
-   pending=s;
-   if(speech==null){
-     speech=new TextToSpeech(getApplicationContext(),code->runOnUiThread(()->{
-       if(isFinishing()||speech==null)return;
-       ready=code==TextToSpeech.SUCCESS&&speech.setLanguage(new Locale("fa","IR"))>=0;
-       if(ready)say(pending);else Toast.makeText(this,"صدای فارسی سیستم نصب نیست. متن را بخوانید یا صدای فارسی گوشی را نصب کنید.",Toast.LENGTH_LONG).show();
-     }));
-   }else if(ready){if(!s.isEmpty())speech.speak(s,TextToSpeech.QUEUE_FLUSH,null,"raha_help");}
-   else Toast.makeText(this,"صدای فارسی گوشی آماده نیست.",Toast.LENGTH_LONG).show();
- }
- @Override protected void onStop(){stopClock();if(speech!=null)speech.stop();super.onStop();}
- @Override protected void onDestroy(){if(speech!=null){speech.shutdown();speech=null;}super.onDestroy();}
  private void info(String title,String content){
-  AlertDialog dlg=new AlertDialog.Builder(this).setTitle(title).setMessage(content).setPositiveButton("بستن",null)
-    .setNeutralButton("خواندن راهنما",null).setNegativeButton("توقف صدا",null).create();
-  dlg.setOnDismissListener(d->{if(speech!=null)speech.stop();pending="";});
-  dlg.show();
-  dlg.getButton(-3).setOnClickListener(v->say(content));
-  dlg.getButton(-2).setOnClickListener(v->{pending="";if(speech!=null)speech.stop();});
+   new AlertDialog.Builder(this).setTitle(title).setMessage(content).setPositiveButton("بستن",null).show();
  }
  private void roadHelp(){
    String[][] contacts={
@@ -192,8 +172,12 @@ public final class RahaPortal extends Activity {
    new AlertDialog.Builder(this).setTitle("امداد جاده‌ای و شماره‌های ضروری").setView(sc).setNegativeButton("بستن",null).show();
  }
  private void guide(){
-   String[] subjects={"امداد جاده‌ای و شماره‌های ضروری","دانلود نقشه","شروع مسیریابی آفلاین","جست‌وجوی متنی و صوتی","دفترچهٔ مکان‌ها","مکان‌های منتخب","مکان‌های ضروری","صدای مسیر و ساعت","سرویس خودرو","مصرف و هزینهٔ سوخت","نمایش روی شیشه","تنظیمات و ظاهر","تماس با ما و رفع اشکال"};
+   String[] subjects={"انتخاب نقشهٔ مناسب سفر","رفع خطای فضای نقشه","ابزارهای سفر","اشتراک موقعیت با پیامک","امداد جاده‌ای و شماره‌های ضروری","دانلود نقشه","شروع مسیریابی آفلاین","جست‌وجوی متنی و صوتی","دفترچهٔ مکان‌ها","مکان‌های منتخب","مکان‌های ضروری","هشدار گردش و دوربین","سرویس خودرو","مصرف و هزینهٔ سوخت","نمایش روی شیشه","تنظیمات و ظاهر","تماس با ما و رفع اشکال"};
    String[] details={
+    "بسته‌ها منطقه‌ای هستند و برای هر شهر فایل جدا نداریم. برای تهران، کرج، صالحیه و رباط‌کریم بستهٔ شمال را انتخاب کنید.\n\n"+areas+"\n\nبرای سفر بین‌شهری مبدأ، مقصد و همهٔ مناطق مسیر را بگیرید. مثلاً برای تهران به مشهد از مسیر سمنان، شمال و شرق لازم است. اگر مسیر برگشت یا جایگزین مشخص نیست کل ایران را بگیرید. پیش از سفر در حالت آفلاین یک مسیر آزمایشی بسازید.",
+    "عدد فضای آزاد در دانلود نقشه مربوط به محل واقعی ذخیرهٔ نقشه است. علامت به‌روزرسانی کنار ایران لزوماً به معنی نبود نقشه نیست. اگر با وجود فضای کافی خطا دیدید، از منوی دانلود یک بخش را انتخاب کنید. وضعیت کارت حافظه و محل ذخیره را در تنظیمات و اتصال اینترنت را بررسی کنید. بدون اطمینان از دریافت مجدد، نقشهٔ قبلی یا داده‌های برنامه را پاک نکنید.",
+    "در ابزارهای سفر، نام مقصد و یادداشت توقف‌ها را بنویسید. جست‌وجوی مقصد نام دفترچه را هم می‌شناسد. یادداشت‌ها خودکار به مسیر اضافه نمی‌شوند. از همین بخش می‌توانید مسیر را ضبط کنید، محل پارک را ذخیره کنید یا سوخت را حساب کنید.",
+    "روی نقشه مکان من را بزنید و پس از مشخص شدن مکان، از منوی اصلی ارسال موقعیت را باز کنید. مختصات و لینک را بررسی کنید. پیامک یا سایر برنامه‌ها را بزنید و گیرنده را خودتان انتخاب کنید. تا تأیید شما چیزی ارسال نمی‌شود. موقعیت ثابت است و با حرکت تغییر نمی‌کند. برای پیامک شبکهٔ تلفن لازم است و ممکن است هزینه داشته باشد.",
     "شماره‌ها بدون اینترنت نمایش داده می‌شوند. برای امداد و نجات هلال احمر و برای مصدوم اورژانس پزشکی را انتخاب کنید. برای خرابی خودرو از بخش راه و خودرو استفاده کنید. تماس از شماره‌گیر گوشی با تأیید خودتان انجام می‌شود و به شبکهٔ تلفن نیاز دارد. موقعیت شما از این صفحه ارسال نمی‌شود.",
     "قبل از سفر با اینترنت گزینهٔ دانلود کامل ایران را بزنید. هر سه بخش با هم به صف می‌روند. در مدیریت دانلودها پایان دریافت را بررسی کنید. نقشهٔ پایهٔ جهان برای مرور است. برای جزئیات و مسیریابی خارج از ایران، نقشهٔ مقصد و کشورهای بین راه را هم از فهرست جهان بگیرید.",
     "موقعیت دقیق را فعال کنید و در نقشه روی مقصد نگه دارید. شروع مسیریابی، نوع خودرو و سپس شروع را انتخاب کنید. برای آزمایش، پس از دریافت نقشه‌ها اینترنت را قطع کنید و یک مسیر تازه بسازید. موقعیت گوشی روشن بماند.",
@@ -201,96 +185,73 @@ public final class RahaPortal extends Activity {
     "در محل مورد نظر، با موقعیت تازه، ثبت اینجا را بزنید و نامی مثل خونه علی بنویسید. همان نام را در جست‌وجوی متنی خانه وارد کنید یا مستقیماً از دفترچه انتخاب کنید. نام تکراری با تأیید شما جایگزین می‌شود. اطلاعات روی همین دستگاه می‌ماند.",
     "برای ذخیرهٔ یک نقطهٔ دیگر، آن را روی نقشه انتخاب و نشانک را بزنید. فهرست نشانک‌ها را از مکان‌های منتخب باز کنید. برای جست‌وجو با نام اختصاصی از دفترچه کمک بگیرید.",
     "نوع مکان مثل پمپ بنزین را انتخاب کنید. نتایج را از نظر فاصله و جهت بررسی کنید، سپس مقصد را انتخاب کنید. داده‌ها به پوشش و زمان آخرین دریافت نقشه بستگی دارند.",
-    "در صدای راهنما، پخش شروع یا گردش را امتحان و راهنما را روشن کنید. بلندی صدای رسانه و بلوتوث را بررسی کنید. اعلام ساعت از زمان دستگاه و ضبط‌های محلی استفاده می‌کند. خواندن متن راهنما به صدای فارسی سیستم نیاز دارد.",
+    "راهنمای ضبط‌شده در مسیر فعال برای گردش و خروجی، در صورت وجود فاصلهٔ کافی، از حدود ۳۰۰ متر قبل و دوباره نزدیک ۴۰ متر پخش می‌شود. در مسیرهای کوتاه هشدار اول ممکن است نزدیک‌تر باشد. برای دوربین ثبت‌شده در مسیر، از حدود ۴۰۰ متر پیام تصویری و صدای «سرعت خود را کاهش دهید» پخش می‌شود. هشدار به دادهٔ نقشه، موقعیت و روشن بودن صدا و هشدار دوربین وابسته است. پوشش همهٔ دوربین‌ها تضمین نمی‌شود.",
     "نام خودرو، کارکرد، موعد سرویس، بیمه و معاینه را ثبت کنید. تاریخ میلادی را به شکل 2027-01-15 وارد کنید. سوابق را در یادداشت‌ها بنویسید و ذخیره کنید. یادآور خودکار ندارد.",
     "برای برآورد سفر، مسافت و مصرف در صد کیلومتر را وارد کنید. قیمت هر لیتر به تومان اختیاری است. برای محاسبهٔ مصرف واقعی، مسافت بین دو بار پر کردن باک و لیتر سوخت دفعهٔ دوم را بدهید.",
     "برای بازتاب روی شیشه، پیش از حرکت گوشی را ثابت کنید. برای دیدن گردش بعدی در مسیر خودرو، کادر فلش گردش را نگه دارید. دکمهٔ آینه تصویر را معکوس می‌کند. خط تیره یعنی دادهٔ تازه نداریم. با خروج به نقشه بازگردید.",
     "دکمهٔ روز و شب رنگ منو و کادرهای مسیر را عوض می‌کند. برای تغییر واحدها و ظاهر خود نقشه وارد تنظیمات مسیریاب شوید.",
     "از تماس با ما ایمیل پشتیبانی را باز کنید. مدل گوشی، نسخه، منطقه و مراحل خطا را بدون نشانی خصوصی بنویسید. در صورت خطای مسیر، دریافت کامل نقشه و مجوز مکان را بررسی کنید."
    };
-   new AlertDialog.Builder(this).setTitle("امکانات و راهنمای صوتی").setItems(subjects,(d,i)->info(subjects[i],details[i])).setNegativeButton("بازگشت",null).show();
- }
- private static String number(int n){
-  String[] ones={"صفر","یک","دو","سه","چهار","پنج","شش","هفت","هشت","نه","ده","یازده","دوازده","سیزده","چهارده","پانزده","شانزده","هفده","هجده","نوزده"};
-  String[] tens={"","","بیست","سی","چهل","پنجاه"};
-  return n<20?ones[n]:tens[n/10]+(n%10==0?"":" و "+ones[n%10]);
- }
-  private android.media.MediaPlayer clockPlayer;
- private int clockGeneration;
- private void stopClock(){
-   clockGeneration++;
-   if(clockPlayer!=null){clockPlayer.release();clockPlayer=null;}
- }
- private void playTime(int h,int m){
-   stopClock();
-   if(speech!=null)speech.stop();
-   int token=clockGeneration;
-   int[] sequence=m==0?new int[]{193,h+74,788}:new int[]{193,h+74,187,m+74,194,788};
-   new Thread(()->{
-     try(java.util.zip.ZipInputStream z=new java.util.zip.ZipInputStream(getAssets().open("raha_clock.zip"))){
-       java.util.Map<Integer,java.io.File> data=new java.util.HashMap<>();
-       java.util.zip.ZipEntry entry;
-       while((entry=z.getNextEntry())!=null){
-         int id=Integer.parseInt(entry.getName());
-         for(int wanted:sequence)if(id==wanted&&!data.containsKey(id)){
-           java.io.ByteArrayOutputStream buffer=new java.io.ByteArrayOutputStream();
-           byte[] b=new byte[8192];int n;
-           while((n=z.read(b))!=-1)buffer.write(b,0,n);
-           java.io.File clip=new java.io.File(getCacheDir(),"clock07_"+id+".ogg");
-           synchronized(RahaPortal.class){
-             if(clip.length()!=buffer.size()){
-               try(java.io.FileOutputStream output=new java.io.FileOutputStream(clip)){buffer.writeTo(output);}
-             }
-           }
-           data.put(id,clip);
-         }
-       }
-       runOnUiThread(()->nextClip(token,sequence,0,data));
-     }catch(Exception ex){runOnUiThread(()->clockError(token));}
-   },"raha-clock").start();
- }
- private void clockError(int token){
-   if(token!=clockGeneration)return;
-   stopClock();Toast.makeText(this,"پخش ساعت با صدای رها انجام نشد",Toast.LENGTH_SHORT).show();
- }
- private void nextClip(int token,int[] seq,int pos,java.util.Map<Integer,java.io.File> clips){
-   if(token!=clockGeneration||pos>=seq.length)return;
-   try{
-     java.io.File audioClip=clips.get(seq[pos]);
-     android.media.MediaPlayer p=new android.media.MediaPlayer();clockPlayer=p;
-     p.setDataSource(audioClip.getAbsolutePath());
-     p.setOnPreparedListener(v->{if(token==clockGeneration)v.start();});
-     p.setOnErrorListener((v,w,x)->{clockError(token);return true;});
-     p.setOnCompletionListener(v->{if(token==clockGeneration){clockPlayer=null;v.release();nextClip(token,seq,pos+1,clips);}});
-     p.prepareAsync();
-   }catch(Exception ex){clockError(token);}
- }
- private void clock(){
-   java.util.Calendar c=java.util.Calendar.getInstance();
-   int h=c.get(java.util.Calendar.HOUR_OF_DAY),m=c.get(java.util.Calendar.MINUTE);
-   String t="ساعت "+number(h)+(m==0?"":" و "+number(m)+" دقیقه")+" است";
-   Toast.makeText(this,t,Toast.LENGTH_LONG).show();
-   playTime(h,m);
+   new AlertDialog.Builder(this).setTitle("راهنمای رها مسیر").setItems(subjects,(d,i)->info(subjects[i],details[i])).setNegativeButton("بازگشت",null).show();
  }
  private void map(){finish();}
- private void more(){setResult(RESULT_OK);finish();}
+ private static final String areas="شمال • تهران، البرز، قم، قزوین، سمنان، زنجان، گیلان، مازندران، گلستان، اردبیل، آذربایجان شرقی و غربی\n\nجنوب • اصفهان، فارس، مرکزی، لرستان، ایلام، بوشهر، همدان، خوزستان، کهگیلویه و بویراحمد، چهارمحال و بختیاری و هرمزگان\n\nشرق • سه استان خراسان، یزد، کرمان و سیستان و بلوچستان\n\nکردستان و کرمانشاه در محدودهٔ دو بستهٔ شمال و جنوب هستند. برای پوشش کامل هر دو را بگیرید.";
+ private static final String[] regions={"Iran_North","Iran_South","Iran_East"};
+ private static final String[] labels={"شمال • تهران و البرز","جنوب • اصفهان و فارس","شرق • مشهد و کرمان"};
+ private static String size(long n){return String.format(new Locale("fa"),"%.1f مگابایت",n/1048576.0);}
  private void maps(){
-   String[] ids={"Iran_North","Iran_South","Iran_East"};
-   long total=0;int readyCount=0;
-   for(String id:ids){CountryItem item=CountryItem.fill(id);if(item.status==CountryItem.STATUS_DONE)readyCount++;else total+=item.totalSize;}
-   new AlertDialog.Builder(this).setTitle("نقشه‌های آفلاین").setMessage(String.format(new Locale("fa"),"ایران • %d از ۳ بخش آماده\nحجم کامل بخش‌های باقی‌مانده حدود %.0f مگابایت\nنقشهٔ پایهٔ جهان در راه‌اندازی اولیه دریافت می‌شود.",readyCount,total/1048576.0))
-    .setPositiveButton("دانلود کامل ایران",(d,i)->{
-      for(String id:ids){int state=CountryItem.fill(id).status;
-        if(state==CountryItem.STATUS_DONE)continue;
-        if(!MapManager.nativeHasSpaceToDownloadCountry(id)){Toast.makeText(this,"فضای ذخیره‌سازی را بررسی کنید",Toast.LENGTH_LONG).show();break;}
-        if(state==CountryItem.STATUS_UPDATABLE)MapManager.startUpdate(id);
-        else if(state==CountryItem.STATUS_FAILED)MapManager.retryDownload(id);
-        else if(state==CountryItem.STATUS_DOWNLOADABLE)MapManager.startDownload(id);
-      }downloads();
-    }).setNeutralButton("نقشه‌های جهان",(d,i)->downloads()).setNegativeButton("بستن",null).show();
+   long total=0;String[] choices=new String[7];
+   for(int i=0;i<3;i++){
+     CountryItem item=CountryItem.fill(regions[i]);
+     String status=switch(item.status){
+       case CountryItem.STATUS_DONE -> "آماده";
+       case CountryItem.STATUS_PROGRESS,CountryItem.STATUS_APPLYING,CountryItem.STATUS_ENQUEUED -> "در صف یا در حال دریافت";
+       case CountryItem.STATUS_UPDATABLE -> "به‌روزرسانی";
+       case CountryItem.STATUS_FAILED -> "تلاش دوباره";
+       default -> "دانلود";
+     };
+     total+=item.totalSize;
+     choices[i+1]=labels[i]+"\n"+status+" • "+size(item.totalSize);
+   }
+   long free=MapManagerHelper.mapSpace();
+   choices[0]="دانلود کامل ایران • "+size(total);
+   choices[4]="راهنمای پوشش استان‌ها";
+   choices[5]="مدیریت دانلود و نقشه‌های جهان";
+   choices[6]="رفع خطای فضای نقشه";
+   new AlertDialog.Builder(this).setTitle("نقشه‌های آفلاین\n"+(free>=0?"فضای آزاد "+size(free):"فضای نقشه نامشخص است"))
+    .setItems(choices,(d,i)->{
+      if(i==5)downloads();else if(i==4)info("پوشش نقشه‌ها",areas);
+      else if(i==6)info("بررسی حافظه","فضای محل نقشه و قابل نوشتن بودن آن بررسی می‌شود. اگر فضای کافی دارید، به‌روزرسانی را برای یک منطقه امتحان کنید. در صورت تداوم خطا، محل ذخیره در تنظیمات و اتصال شبکه را بررسی کنید.");
+      else receive(i-1);
+    }).setNegativeButton("بستن",null).show();
+ }
+ private void receive(int index){
+   long bytes=0;ArrayList<String> ids=new ArrayList<>();
+   for(int j=0;j<3;j++){
+     if(index>=0&&index!=j)continue;
+     CountryItem item=CountryItem.fill(regions[j]);
+     if(item.status==CountryItem.STATUS_UPDATABLE||item.status==CountryItem.STATUS_DOWNLOADABLE||item.status==CountryItem.STATUS_FAILED){
+       ids.add(regions[j]);bytes+=item.totalSize;
+     }
+   }
+   if(ids.isEmpty()){downloads();return;}
+   final long needed=bytes;
+   new AlertDialog.Builder(this).setTitle("دریافت بخش‌های لازم").setMessage("حجم کامل بخش‌های انتخابی "+size(needed)+" است. بخش‌های آماده دوباره دانلود نمی‌شوند. برای دریافت از اینترنت استفاده می‌شود.")
+    .setPositiveButton("دریافت",(d,i)->{
+      if(!MapManagerHelper.verifiedSpace(needed)&&!MapManager.nativeHasSpaceToDownloadAmount(needed)){
+        info("بررسی فضای نقشه","فضای لازم یا دسترسی نوشتن تأیید نشد. راهنمای رفع خطای فضای نقشه را بخوانید.");return;
+      }
+      for(String id:ids){
+        int state=CountryItem.fill(id).status;
+        if(state==CountryItem.STATUS_UPDATABLE)MapManagerHelper.startUpdate(id);
+        else if(state==CountryItem.STATUS_FAILED)MapManagerHelper.retryDownload(id);
+        else if(state==CountryItem.STATUS_DOWNLOADABLE)MapManagerHelper.startDownload(id);
+      }
+      downloads();
+    }).setNegativeButton("لغو",null).show();
  }
  private void downloads(){startActivity(new Intent(this,app.organicmaps.downloader.DownloaderActivity.class));}
- private void voice(){RahaRouteAudio.settings(this);}
+
 
 }
 

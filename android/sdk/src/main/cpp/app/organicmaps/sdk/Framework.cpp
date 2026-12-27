@@ -1371,6 +1371,11 @@ JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetSpeedCamManag
   frm()->GetRoutingManager().GetSpeedCamManager().SetMode(static_cast<routing::SpeedCameraManagerMode>(mode));
 }
 
+JNIEXPORT jint JNICALL Java_app_organicmaps_sdk_Framework_nativeTakeRahaCameraAlert(JNIEnv *, jclass)
+{
+  return frm()->GetRoutingManager().GetSpeedCamManager().TakeRahaCameraAlert();
+}
+
 JNIEXPORT jint JNICALL Java_app_organicmaps_sdk_Framework_nativeGetSpeedCamManagerMode(JNIEnv * env, jclass)
 {
   return static_cast<jint>(frm()->GetRoutingManager().GetSpeedCamManager().GetMode());
