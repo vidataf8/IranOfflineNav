@@ -25,7 +25,12 @@ jobs:
 
       - name: Parallel submodules checkout
         shell: bash
-        run: git submodule update --depth 1 --init --recursive --jobs=$(($(nproc) * 20))
+        run: |
+          for attempt in 1 2 3 4; do
+            git -c http.version=HTTP/1.1 submodule update --depth 1 --init --recursive --jobs=10 && exit 0
+            sleep $((attempt * 15))
+          done
+          exit 1
 
       - name: Install Python venv
         shell: bash
@@ -90,7 +95,12 @@ jobs:
 
       - name: Parallel submodules checkout
         shell: bash
-        run: git submodule update --depth 1 --init --recursive --jobs=$(($(nproc) * 20))
+        run: |
+          for attempt in 1 2 3 4; do
+            git -c http.version=HTTP/1.1 submodule update --depth 1 --init --recursive --jobs=10 && exit 0
+            sleep $((attempt * 15))
+          done
+          exit 1
 
       - name: Configure ccache
         uses: hendrikmuhs/ccache-action@v1.2
