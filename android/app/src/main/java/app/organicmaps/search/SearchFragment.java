@@ -127,7 +127,7 @@ public class SearchFragment extends BaseMwmFragment implements SearchListener, C
     @Override
     protected boolean supportsVoiceSearch()
     {
-      return true;
+      return false;
     }
 
     @Override

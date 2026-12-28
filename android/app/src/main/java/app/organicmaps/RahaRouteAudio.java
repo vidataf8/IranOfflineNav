@@ -25,10 +25,10 @@ public final class RahaRouteAudio {
  public static boolean enabled(Context c){return prefs(c).getBoolean("routeVoice05",true);}
  public static void toggle(Context c){boolean b=!enabled(c);prefs(c).edit().putBoolean("routeVoice05",b).apply();if(!b)stop();}
  public static void settings(Activity a){
-   new AlertDialog.Builder(a).setTitle("راهنمای مسیر").setPositiveButton(enabled(a)?"خاموش کردن":"روشن کردن",(d,i)->toggle(a)).setNegativeButton("بستن",null).show();
+   new AlertDialog.Builder(a).setTitle(RahaLang.t(a,182)).setPositiveButton(enabled(a)?RahaLang.t(a,183):RahaLang.t(a,184),(d,i)->toggle(a)).setNegativeButton(RahaLang.t(a,33),null).show();
  }
  private static File file(Context c,int id)throws IOException{
-   File dir=new File(c.getCacheDir(),"raha_583cd191");
+   File dir=new File(c.getCacheDir(),"raha_boost12");
    if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("cache");
    File dest=new File(dir,id+".wav");
    if(dest.length()>44)return dest;
@@ -70,7 +70,14 @@ public final class RahaRouteAudio {
  }
  private static long cameraUntil;
  private static boolean busy;
- public static void stop(){generation++;release();busy=false;cameraUntil=0;}
+ private static boolean starting;
+ private static Runnable pendingTurn;
+ private static void flushStart(){
+   starting=false;
+   Runnable next=pendingTurn;pendingTurn=null;
+   if(next!=null)next.run();
+ }
+ public static void stop(){generation++;release();busy=false;cameraUntil=0;starting=false;pendingTurn=null;}
  private static void camera(Context c){
    if(cameraUntil>android.os.SystemClock.elapsedRealtime()&&!busy&&enabled(c)){
      cameraUntil=0;
@@ -79,8 +86,8 @@ public final class RahaRouteAudio {
  }
  private static void failure(Context c,int ticket,Exception e){
    if(ticket!=generation)return;
-   Log.e(TAG,"playback",e);stop();
-   Toast.makeText(c,"پخش صدای رها ناموفق بود. خروجی صدا و حافظه را بررسی کنید.",Toast.LENGTH_LONG).show();
+   Log.e(TAG,"playback",e);Runnable retry=pendingTurn;stop();if(retry!=null)retry.run();
+   Toast.makeText(c,RahaLang.t(c,185),Toast.LENGTH_LONG).show();
  }
  private static void playPair(Context context,int id,int after){
    playClip(context,id,false,after);
@@ -89,6 +96,7 @@ public final class RahaRouteAudio {
  private static void playClip(Context context,int id,boolean test,int after){
    if(id<=0||(!test&&!enabled(context)))return;
    Context c=context.getApplicationContext();
+   if(id==13||id==9){pendingTurn=null;starting=id==13;}
    generation++;release();busy=true;int ticket=generation;
    io.execute(()->{
      try{
@@ -98,13 +106,13 @@ public final class RahaRouteAudio {
          try{
            manager=(AudioManager)c.getSystemService(Context.AUDIO_SERVICE);
            if(manager.requestAudioFocus(focus,AudioManager.STREAM_MUSIC,AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED){
-             release();busy=false;if(test)Toast.makeText(c,"خروجی صدا در اختیار برنامهٔ دیگری است.",Toast.LENGTH_LONG).show();return;
+             release();busy=false;flushStart();if(test)Toast.makeText(c,RahaLang.t(c,186),Toast.LENGTH_LONG).show();return;
            }
            MediaPlayer m=new MediaPlayer();player=m;
            m.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
            m.setDataSource(f.getAbsolutePath());
            m.setOnErrorListener((p,w,x)->{failure(c,ticket,new IOException(w+"/"+x));return true;});
-           m.setOnCompletionListener(p->{if(p==player){release();busy=false;if(after>0)play(c,after,false);else camera(c);}});
+           m.setOnCompletionListener(p->{if(p==player){release();busy=false;if(id==13){flushStart();camera(c);return;}if(after>0)play(c,after,false);else camera(c);}});
            m.setOnPreparedListener(p->{if(p==player){try{p.start();Log.i(TAG,"clip "+id);}catch(RuntimeException e){failure(c,ticket,e);}}});
            m.prepareAsync();
          }catch(Exception e){failure(c,ticket,e);}
@@ -116,6 +124,10 @@ public final class RahaRouteAudio {
  private int stage=0;
  private double previous=-1;
  public void update(Context c,RoutingInfo route){
+   if(starting&&enabled(c)){
+     pendingTurn=()->update(c,route);
+     return;
+   }
    if(!enabled(c)){last="";previous=-1;stage=0;return;}
    String next=route.routingSessionState.name();
    boolean changed=!state.equals(next);state=next;
@@ -129,7 +141,7 @@ public final class RahaRouteAudio {
    }
    int cam=app.organicmaps.sdk.Framework.nativeTakeRahaCameraAlert();
    if(cam>=0){
-     Toast.makeText(c,String.format(new Locale("fa"),"دوربین کنترل سرعت • حدود %d متر",cam),Toast.LENGTH_LONG).show();
+     Toast.makeText(c,String.format(RahaLang.locale(c),RahaLang.t(c,187),cam),Toast.LENGTH_LONG).show();
      cameraUntil=android.os.SystemClock.elapsedRealtime()+5000;
    }
    String direction=route.carDirection.name();

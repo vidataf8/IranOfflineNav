@@ -17,15 +17,15 @@ public final class RahaHud {
    turn.setTextColor(0xff00eaff);speed.setTextColor(0xff63ff42);
    for(TextView t:new TextView[]{turn,speed}){t.setGravity(Gravity.CENTER);t.setMaxLines(2);screen.addView(t,-1,-2);}
    root.addView(screen,new LinearLayout.LayoutParams(-1,0,1));
-   Button flip=new Button(a),exit=new Button(a);flip.setText("آینه / مستقیم");exit.setText("خروج از نمایش");
+   Button flip=new Button(a),exit=new Button(a);flip.setText(RahaLang.t(a,177));exit.setText(RahaLang.t(a,178));
    flip.setOnClickListener(v->screen.setScaleX(-screen.getScaleX()));exit.setOnClickListener(v->d.dismiss());
    buttons.addView(flip);buttons.addView(exit);root.addView(buttons);d.setContentView(root);d.show();
    Runnable refresh=new Runnable(){public void run(){
      if(!d.isShowing()||a.isFinishing()||a.isDestroyed())return;
      android.location.Location loc=MwmApplication.from(a).getLocationHelper().getSavedLocation();
      boolean fresh=loc!=null&&Math.abs(android.os.SystemClock.elapsedRealtimeNanos()-loc.getElapsedRealtimeNanos())<5000000000L;
-     speed.setText((fresh&&loc.hasSpeed()?String.format(new java.util.Locale("fa"),"%.0f",loc.getSpeed()*3.6):"—")+" کیلومتر در ساعت");
-     arrow.setImageDrawable(null);turn.setText(fresh?"بدون مسیر فعال":"در انتظار موقعیت");
+     speed.setText((fresh&&loc.hasSpeed()?String.format(RahaLang.locale(a),"%.0f",loc.getSpeed()*3.6):"—")+RahaLang.t(a,179));
+     arrow.setImageDrawable(null);turn.setText(fresh?RahaLang.t(a,180):RahaLang.t(a,181));
      if(fresh&&RoutingController.get().isNavigating()){
        var info=Framework.nativeGetRouteFollowingInfo();
        if(info!=null&&info.distToTurn.isValid()){

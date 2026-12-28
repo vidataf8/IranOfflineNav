@@ -119,7 +119,19 @@ jobs:
           target=root/"raha_route"
           target.mkdir(exist_ok=True)
           for i in [*range(1,12),13,17,18,*range(32,44),*range(262,268),504,505,558]:
-              (target/f"{i}.wav").write_bytes(bank.read(f"{i}.wav"))
+              import wave, array, math
+              data=bank.read(f"{i}.wav")
+              with wave.open(io.BytesIO(data),"rb") as src:
+                  params=src.getparams()
+                  assert params.sampwidth==2
+                  pcm=array.array("h",src.readframes(params.nframes))
+              def boost(x):
+                  v=abs(x)*1.41254
+                  if v>26000: v=26000+6600*math.tanh((v-26000)/6600)
+                  return round(math.copysign(v,x))
+              with wave.open(str(target/f"{i}.wav"),"wb") as out:
+                  out.setparams(params)
+                  out.writeframes(array.array("h",map(boost,pcm)).tobytes())
           shutil.rmtree(parts)
           pathlib.Path("android/app/src/main/assets/raha_clock.zip").unlink(missing_ok=True)
           PY

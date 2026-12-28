@@ -167,6 +167,26 @@ public class NavigationService extends Service implements LocationListener
 
   private final app.organicmaps.RahaRouteAudio raha = new app.organicmaps.RahaRouteAudio();
   private boolean rahaStarted;
+  private final android.os.Handler beepHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+  private android.media.ToneGenerator speedTone;
+  private boolean overLimit;
+  private long lastBurst=-30000L;
+  private void speedWarning(Location fix,double limit){
+    if(!fix.hasSpeed()||!(limit>0)||!Double.isFinite(limit))return;
+    double delta=fix.getSpeed()-limit;
+    if(delta<=-0.6){overLimit=false;beepHandler.removeCallbacksAndMessages(null);}
+    if(delta<=0||overLimit)return;
+    long now=android.os.SystemClock.elapsedRealtime();
+    if(now-lastBurst<12000)return;
+    try{
+      if(speedTone==null)speedTone=new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC,72);
+      overLimit=true;lastBurst=now;
+      for(int i=0;i<3;i++)beepHandler.postDelayed(()->{
+        if(speedTone!=null&&overLimit&&!rahaFinished)
+          speedTone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP,110);
+      },i*260L);
+    }catch(RuntimeException ignored){android.util.Log.w("RahaSpeed","Tone unavailable");}
+  }
   private boolean rahaFinished;
   @Override
   public void onCreate()
@@ -191,6 +211,8 @@ public class NavigationService extends Service implements LocationListener
 
     // The notification is cancelled automatically by the system.
 
+    beepHandler.removeCallbacksAndMessages(null);
+    if(speedTone!=null){speedTone.release();speedTone=null;}
     mPlayer.release();
   }
 
@@ -300,6 +322,7 @@ public class NavigationService extends Service implements LocationListener
     if (routingInfo == null)
       return;
 
+    if(routingInfo.routingSessionState.name().equals("OnRoute"))speedWarning(location,routingInfo.speedLimitMps);
     raha.update(this, routingInfo);
     if (routingInfo.shouldPlayWarningSignal())
       mPlayer.playback(R.raw.speed_cams_beep);

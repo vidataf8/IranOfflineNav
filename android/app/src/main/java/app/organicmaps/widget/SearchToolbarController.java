@@ -38,7 +38,7 @@ public class SearchToolbarController extends ToolbarController implements View.O
   private final View mClear;
   @NonNull
   private final View mVoiceInput;
-  private final boolean mVoiceInputSupported = InputUtils.isVoiceInputSupported(requireActivity());
+  private final boolean mVoiceInputSupported = false;
   @NonNull
   private final TextWatcher mTextWatcher = new StringUtils.SimpleTextWatcher() {
     @Override

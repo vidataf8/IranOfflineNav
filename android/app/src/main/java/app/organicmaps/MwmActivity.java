@@ -1899,7 +1899,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     if (Config.isTtsMessageDelivered())
       return;
 
-    Toast.makeText(this, RahaRouteAudio.enabled(this) ? "راهنمای صوتی رها فعال است" : "راهنمای صوتی رها خاموش است", Toast.LENGTH_SHORT).show();
+    Toast.makeText(this, RahaRouteAudio.enabled(this) ? RahaLang.t(MwmActivity.this,188) : RahaLang.t(MwmActivity.this,189), Toast.LENGTH_SHORT).show();
     Config.setTtsMessageDelivered();
   }
 
@@ -2669,10 +2669,11 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   private void showRahaContact()
   {
-    new MaterialAlertDialogBuilder(this).setTitle(R.string.raha_contact)
-        .setMessage("09107500643\nsj807002@gmail.com")
-        .setPositiveButton(R.string.raha_call, (dialog, which) -> openRahaContact(Intent.ACTION_DIAL, "tel:09107500643"))
-        .setNeutralButton(R.string.raha_email, (dialog, which) -> openRahaContact(Intent.ACTION_SENDTO, "mailto:sj807002@gmail.com"))
+    new MaterialAlertDialogBuilder(this).setTitle(RahaLang.t(MwmActivity.this,31))
+        .setItems(new String[]{"09107500643","09107500642","sj807002@gmail.com"},(dialog,which)->{
+          if(which==2)openRahaContact(Intent.ACTION_SENDTO,"mailto:sj807002@gmail.com");
+          else openRahaContact(Intent.ACTION_DIAL,which==0?"tel:09107500643":"tel:09107500642");
+        })
         .setNegativeButton(android.R.string.cancel, null).show();
   }
 
