@@ -226,9 +226,10 @@ public final class RahaPortal extends Activity {
      if(item.status!=CountryItem.STATUS_DONE)ready=false;
      if(item.status==CountryItem.STATUS_UPDATABLE)update=true;
    }
+   final boolean needDownload=!ready;
    String body=RahaLang.t(RahaPortal.this,75)+" • "+size(total)+"\n\n"+ RahaLang.t(RahaPortal.this,76);
    new AlertDialog.Builder(this).setTitle(RahaLang.t(RahaPortal.this,13)).setMessage(body)
-     .setPositiveButton(ready?RahaLang.t(RahaPortal.this,77):update?RahaLang.t(RahaPortal.this,78):RahaLang.t(RahaPortal.this,79),(d,i)->{if(!ready)receive();})
+     .setPositiveButton(ready?RahaLang.t(RahaPortal.this,77):update?RahaLang.t(RahaPortal.this,78):RahaLang.t(RahaPortal.this,79),(d,i)->{if(needDownload)receive();})
      .setNeutralButton(RahaLang.t(RahaPortal.this,80),(d,i)->downloads())
      .setNegativeButton(RahaLang.t(RahaPortal.this,33),null).show();
  }
